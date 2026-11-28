@@ -1447,6 +1447,39 @@ per-feature.**
   from `messages/en.json` (the canonical shape) — if you restructure
   messages, `en.json` is the source of truth other locales must match.
 
+## Door check-in (offline)
+
+A page for the entrance: search the guest list, tap a guest, confirm how
+many people actually came. Works offline after one online visit; check-ins
+queue on the device and are sent with **Sync**.
+
+- **Where**: the frontend route `checkin`, i.e.
+  `app.our-venues.com/celebrations/{guid}/checkin[?event=…][&key=…]` (served
+  by `/api/site/entry` like the rest of the permanent link). Not in the public
+  navbar. Opened from the admin's Events tab (clipboard icon per event →
+  `?event=` preselects it).
+- **Access** (`lib/checkin.ts` `authorizeCheckin`): a logged-in user who can
+  access the celebration (the admin session cookie — same host), **or** the
+  celebration's secret `checkinKey` (192-bit, constant-time compare), sent as
+  `X-Checkin-Key`. The Events tab's "Door check-in" panel
+  (`CheckinLinkPanel.tsx`) creates / replaces / removes the staff link
+  (`createCheckinKeyAction`, `revokeCheckinKeyAction`; logged as Security).
+- **Data**: `GuestItem.attendance[eventId] = {attendedAt, actualParticipants,
+  recordedAt}` — **per event**. Sync keeps the **latest `attendedAt`** per
+  guest+event with one atomic conditional update (`applyCheckins`), so several
+  devices syncing in any order converge; a late sync of an older check-in is
+  ignored. Records are validated (`parseCheckinRecords`: integers 0–100, not
+  more than a day in the future). `attendance` is preserved by
+  `updateGuestItem()`.
+- **Offline**: the service worker `GET /api/site/checkin-sw` (header
+  `Service-Worker-Allowed: /`, registered by the page with scope
+  `<basePath>/checkin`) caches the page (network-first, cache key without the
+  query so the key is never a cache key) and the `/site/` files; the page keeps
+  the snapshot, the queue and the key in localStorage (frontend
+  `src/lib/checkinStore.ts`).
+- **API**: `GET /api/public/checkin/{guid}` (snapshot, no phones/emails) and
+  `POST /api/public/checkin/{guid}/sync` — see PUBLIC-API.md.
+
 ## Seating (layout designer + table assignments)
 
 Recovered from uncommitted work in the old location (backup branch

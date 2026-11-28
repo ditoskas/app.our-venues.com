@@ -611,6 +611,19 @@
         "Marriage": "Dear {name},\nWe would be delighted to have you at our wedding on {date}!\nSee the invitation and let us know if you can come:\n{link}\n\nWith love,\n{couple}",
         "Christening": "Dear {name},\nWe would be delighted to have you at our child's christening on {date}!\nSee the invitation and let us know if you can come:\n{link}\n\nWith love,\n{couple}"
       }
+    },
+    "checkin": {
+      "panelTitle": "Door check-in",
+      "panelDescription": "Check guests in at the entrance — works offline. Open it from an event's check-in action (needs your login), or create a staff link to give to venue staff without sharing an account.",
+      "open": "Open door check-in (new tab)",
+      "create": "Create staff link",
+      "copy": "Copy link",
+      "copied": "Copied!",
+      "replace": "Replace link",
+      "replaceConfirm": "Replace it? The current link stops working.",
+      "remove": "Remove link",
+      "removeConfirm": "Remove it? Staff using it lose access.",
+      "yes": "Yes"
     }
   }
 }

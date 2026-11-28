@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { getCelebrationById, getActiveLanguages } from "@/lib/celebrations";
 import EventsManager from "../EventsManager";
+import CheckinLinkPanel from "../CheckinLinkPanel";
+import { publicAppOrigin } from "@/lib/siteConfig";
 import type { SerializedEventItem } from "../EventItemForm";
 
 export default async function EventsTabPage({
@@ -29,11 +31,19 @@ export default async function EventsTabPage({
     hasSeating: item.hasSeating ?? false,
   }));
 
+  const staffLink = celebration.checkinKey
+    ? `${publicAppOrigin()}/celebrations/${celebration.guid}/checkin?key=${celebration.checkinKey}`
+    : null;
+
   return (
-    <EventsManager
-      celebrationId={id}
-      items={items}
-      activeLanguages={getActiveLanguages(celebration)}
-    />
+    <>
+      <CheckinLinkPanel celebrationId={id} staffLink={staffLink} />
+      <EventsManager
+        celebrationId={id}
+        guid={celebration.guid}
+        items={items}
+        activeLanguages={getActiveLanguages(celebration)}
+      />
+    </>
   );
 }
