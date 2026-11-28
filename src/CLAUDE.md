@@ -482,7 +482,8 @@ than hardcoding hex values.
   "Professionals"), `SubscriptionPackages` (see "Subscription Packages"),
   `LogActions` (see "Action logging"), `SubdomainReservations` (see
   `docs/CELEBRATION-SUBDOMAINS.md`), `GuestAccessCodes` (one-time guest
-  sign-in codes, hashed, TTL-expired — see PUBLIC-API.md → access/confirm). No ODM — plain typed driver calls
+  sign-in codes, hashed, TTL-expired, emailed — see PUBLIC-API.md →
+  access/confirm and "Email" below). No ODM — plain typed driver calls
   in `src/lib/*.ts`.
 - Pages that read live DB data (e.g. `settings/users`,
   `settings/log-actions`) export `export const dynamic = "force-dynamic";`
@@ -1446,6 +1447,21 @@ per-feature.**
 - Typed message keys: `src/global.d.ts` augments next-intl's `AppConfig`
   from `messages/en.json` (the canonical shape) — if you restructure
   messages, `en.json` is the source of truth other locales must match.
+
+## Email
+
+Transactional email goes through **our own mail server over SMTP**
+(`lib/email/mailer.ts`, nodemailer — pinned exact version; `sendEmail()`, a
+lazily-created pooled transport; TLS always: implicit with
+`SMTP_SECURE=true`, otherwise STARTTLS is required). Templates live in
+`lib/email/templates/` (from the our-venues Stitch email designs), their texts
+in `messages/*.json` → `emails.*` (all 3 languages, rendered with
+`getTranslations({ locale, namespace })`). Env: `SMTP_HOST`, `SMTP_PORT`
+(587), `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`,
+`SMTP_FROM_NAME` — see `.env.local.example`. Only the guest sign-in code
+(`twoFactorCode.ts`) is wired so far — welcome and password-reset designs exist
+but aren't implemented. Without `SMTP_HOST` in dev, the sign-in route returns
+the code (`devCode`) instead; in production it answers 503.
 
 ## Door check-in (offline)
 

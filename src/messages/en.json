@@ -625,5 +625,16 @@
       "removeConfirm": "Remove it? Staff using it lose access.",
       "yes": "Yes"
     }
+  },
+  "emails": {
+    "twoFactor": {
+      "subject": "Your code: {code}",
+      "title": "Your verification code",
+      "greeting": "Hello {name},",
+      "intro": "Enter this code to continue to {celebration}.",
+      "expires": "Expires in {minutes} minutes",
+      "neverShare": "Never share this code with anyone.",
+      "ignore": "If you didn't ask for it, you can ignore this email."
+    }
   }
 }
