@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "./lib/session";
-import { matchPermanentPath, parseCelebrationHost } from "./lib/siteDomains";
+import { matchInvitePath, matchPermanentPath, parseCelebrationHost } from "./lib/siteDomains";
 import { marketingUrl, SITE_GUID_HEADER, SITE_HOST_HEADER, siteHostSuffix } from "./lib/siteConfig";
 
 const intlMiddleware = createIntlMiddleware(routing);
@@ -42,6 +42,16 @@ function routeCelebrationSite(request: NextRequest): NextResponse | null {
   if (host?.kind === "subdomain") {
     const siteHost = `${host.label}.${host.domain}${siteHostSuffix()}`;
     return rewriteToSiteEntry(request, { host: siteHost });
+  }
+
+  // Personal invitation links → the canonical "?invite=" form (see
+  // matchInvitePath: new "/i/{token}" links and messenger-mangled old ones).
+  const invite = matchInvitePath(request.nextUrl.pathname);
+  if (invite) {
+    const target = request.nextUrl.clone();
+    target.pathname = `/celebrations/${invite.guid}`;
+    target.search = `?invite=${encodeURIComponent(invite.token)}`;
+    return NextResponse.redirect(target, 302);
   }
 
   const permanent = matchPermanentPath(request.nextUrl.pathname);
@@ -85,5 +95,8 @@ export default async function proxy(request: NextRequest) {
 export const config = {
   // `site/` = the frontend SPA's static assets (/site/*), proxied to the
   // frontend by next.config.ts locally and served by nginx in production.
-  matcher: ["/((?!api|_next|_vercel|site/|.*\\..*).*)"],
+  // Paths with a dot are skipped (static files) — except /celebrations/…,
+  // so a personal invite link with a trailing "." a messenger glued on still
+  // reaches the invite redirect (matchInvitePath).
+  matcher: ["/((?!api|_next|_vercel|site/|.*\\..*).*)", "/celebrations/:path*"],
 };

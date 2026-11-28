@@ -7,7 +7,7 @@ import {
   normalizePhone,
   personalInviteLink,
   renderInvitationMessage,
-  viberForwardUrl,
+  viberChatUrl,
   whatsappUrl,
 } from "@/lib/invitationMessage";
 import { routing } from "@/i18n/routing";
@@ -38,6 +38,7 @@ export default function GuestInviteActions({
 }) {
   const t = useTranslations("celebrations.invitations");
   const [copied, setCopied] = useState(false);
+  const [viberNote, setViberNote] = useState<"copied" | "copyFailed" | null>(null);
   const [confirmingNewLink, setConfirmingNewLink] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -70,14 +71,19 @@ export default function GuestInviteActions({
   };
 
   const sendViber = async () => {
-    // Viber can't target the chat with pre-filled text: its forward screen
-    // gets the text and the sender picks the contact. Also copied, in case.
+    if (!phone) return;
+    // Viber can't pre-fill a chat, so: copy the whole message, open this
+    // guest's chat, the sender pastes (see viberChatUrl for why not
+    // viber://forward).
+    let note: "copied" | "copyFailed" = "copied";
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      // clipboard unavailable — the forward screen still has the text
+      note = "copyFailed";
     }
-    window.location.href = viberForwardUrl(text);
+    setViberNote(note);
+    setTimeout(() => setViberNote(null), 8000);
+    window.location.href = viberChatUrl(phone);
     record("viber");
   };
 
@@ -109,6 +115,7 @@ export default function GuestInviteActions({
   const iconButton = "text-muted transition-colors hover:text-accent-dark disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
+    <div className="flex flex-col items-end gap-1">
     <div className="flex items-center justify-end gap-3">
       <button
         type="button"
@@ -123,9 +130,9 @@ export default function GuestInviteActions({
       <button
         type="button"
         onClick={sendViber}
-        disabled={isPending}
-        title={t("sendViber")}
-        aria-label={t("sendViber")}
+        disabled={!phone || isPending}
+        title={phone ? t("sendViber") : t("noValidPhoneViber")}
+        aria-label={phone ? t("sendViber") : t("noValidPhoneViber")}
         className={`${iconButton} hover:text-violet-700`}
       >
         <span className="text-[11px] leading-none font-semibold">Vb</span>
@@ -182,6 +189,12 @@ export default function GuestInviteActions({
           <RefreshCw size={14} />
         </button>
       )}
+    </div>
+    {viberNote && (
+      <p role="status" className={`max-w-56 text-right text-xs ${viberNote === "copied" ? "text-emerald-700" : "text-red-600"}`}>
+        {viberNote === "copied" ? t("viberCopied") : t("viberCopyFailed")}
+      </p>
+    )}
     </div>
   );
 }

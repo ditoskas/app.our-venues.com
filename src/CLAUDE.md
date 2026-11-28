@@ -1553,7 +1553,13 @@ phone share sheet — no business messaging API, nothing sent automatically.
 - **Personal link**: every guest gets a secret `inviteToken` (128-bit,
   `lib/guestInvites.ts`, created when the Guests tab renders —
   `ensureInviteTokens()`). The link is the permanent link plus
-  `?invite={token}` (origin: `PUBLIC_APP_ORIGIN`, `lib/siteConfig.ts`).
+  `/i/{token}` (origin: `PUBLIC_APP_ORIGIN`, `lib/siteConfig.ts`) — a plain
+  path, because Viber's forward screen leaves `?`/`=` percent-encoded and
+  the link 404'd. `proxy.ts` (`matchInvitePath` in `lib/siteDomains.ts`)
+  302s it to the canonical `…?invite={token}`, and also repairs old links
+  that arrive encoded (`…/{guid}%3Finvite%3D…`) or with trailing
+  punctuation; `/celebrations/:path*` is in the proxy matcher so dotted paths
+  reach it.
   Opening it signs the guest in (`GET /api/public/access/invite`, see
   PUBLIC-API.md): a private site opens directly and the RSVP form knows
   them. "New link" (`regenerateGuestInviteAction`) invalidates the old one.
@@ -1568,8 +1574,11 @@ phone share sheet — no business messaging API, nothing sent automatically.
     Needs a phone `normalizePhone()` understands: `+…`/`00…`, or a 10-digit
     Greek number (`69…`, `2…` → `30` prepended); otherwise the button is
     disabled with a hint.
-  - Viber → `viber://forward?text=…` (Viber can't open a given chat with
-    text, so the sender picks the contact; the text is also copied).
+  - Viber → copies the whole message to the clipboard, then opens that
+    guest's chat (`viber://chat?number=+…`, needs a phone like WhatsApp); the
+    sender pastes and sends, and a note under the buttons says so. Not
+    `viber://forward?text=`: on Android it cut the (long, Greek,
+    percent-encoded) message mid-link and dropped the text.
   - Share → `navigator.share` with the **invitation image** as a file
     (phones), pre-fetched when the tab loads because iOS only opens the share
     sheet directly inside a tap.
