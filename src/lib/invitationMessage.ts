@@ -19,9 +19,12 @@ export function renderInvitationMessage(template: string, values: InviteMessageV
     .replaceAll("{link}", values.link);
 }
 
-// The guest's personal link to the public site (permanent link + invite code).
+// The guest's personal link to the public site: permanent link + "/i/" +
+// invite code. A plain path on purpose — no "?" or "=" a messenger could
+// percent-encode (Viber does); the server redirects it to "…?invite={code}"
+// (proxy.ts → matchInvitePath).
 export function personalInviteLink(origin: string, guid: string, inviteToken: string): string {
-  return `${origin.replace(/\/+$/, "")}/celebrations/${guid}?invite=${encodeURIComponent(inviteToken)}`;
+  return `${origin.replace(/\/+$/, "")}/celebrations/${guid}/i/${encodeURIComponent(inviteToken)}`;
 }
 
 // International digits without "+" (e.g. "306944111222"), as wa.me expects,
@@ -92,9 +95,11 @@ export function whatsappUrl(phoneDigits: string, text: string): string {
   return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(text)}`;
 }
 
-// Viber can't open a specific chat with pre-filled text, so its button opens
-// Viber's own "forward" screen with the message and the sender picks the
-// contact there (the UI also copies the text to the clipboard).
-export function viberForwardUrl(text: string): string {
-  return `viber://forward?text=${encodeURIComponent(text)}`;
+// Opens the Viber chat with that number (international digits, e.g.
+// "306938699188"). Viber can't pre-fill text in a chat — and its
+// "viber://forward?text=" screen truncated long (Greek, percent-encoded)
+// messages mid-link and dropped the text — so the UI copies the message to
+// the clipboard first and the sender pastes it.
+export function viberChatUrl(phoneDigits: string): string {
+  return `viber://chat?number=%2B${phoneDigits}`;
 }

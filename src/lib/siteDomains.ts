@@ -166,6 +166,43 @@ export function matchPermanentPath(pathname: string): { guid: string; basePath: 
   return { guid, basePath: `/celebrations/${m[1]}` };
 }
 
+// Personal invitation links (lib/guestInvites.ts) are shared through
+// messengers, which don't all keep a URL intact: Viber's forward screen can
+// leave the "?" and "=" percent-encoded ("…/{guid}%3Finvite%3D…"), so the
+// path no longer matches and the visitor gets a 404. Two forms are recognised
+// and redirected to the canonical "/celebrations/{guid}?invite={token}":
+//   - "/celebrations/{guid}/i/{token}" — what new links look like (nothing
+//     a messenger could encode: the token is base64url);
+//   - "/celebrations/{guid}%3F…" — repairs links already sent in the old form.
+// Anything after the token's own characters (e.g. a trailing "." a messenger
+// glued on) is dropped.
+const INVITE_PATH_RE =
+  /^\/celebrations\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/i\/([^/]+)\/?$/i;
+const ENCODED_QUERY_RE =
+  /^\/celebrations\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})%3f(.*)$/i;
+const TOKEN_RE = /^[A-Za-z0-9_-]+/;
+
+export function matchInvitePath(pathname: string): { guid: string; token: string } | null {
+  let guid: string | undefined;
+  let rawToken: string | null = null;
+  const direct = INVITE_PATH_RE.exec(pathname);
+  if (direct) {
+    guid = direct[1];
+    rawToken = direct[2];
+  } else {
+    const encoded = ENCODED_QUERY_RE.exec(pathname);
+    if (!encoded) return null;
+    guid = encoded[1];
+    try {
+      rawToken = new URLSearchParams(decodeURIComponent(encoded[2])).get("invite");
+    } catch {
+      return null;
+    }
+  }
+  const token = rawToken ? TOKEN_RE.exec(rawToken)?.[0] : undefined;
+  return guid && token ? { guid: guid.toLowerCase(), token } : null;
+}
+
 export type CelebrationHost =
   | { kind: "subdomain"; label: string; domain: string }
   | { kind: "bare"; domain: string };

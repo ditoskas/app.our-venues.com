@@ -249,8 +249,10 @@ emailed and the response carries the code as `devCode`; the form shows it.
 ## `GET /api/public/access/invite`
 
 Personal invitation link sign-in. Each guest has a secret `inviteToken`; the
-link sent to them is `/celebrations/{guid}?invite={inviteToken}` (permanent
-link). The frontend calls this endpoint when a page opens with `?invite=`:
+link sent to them is `/celebrations/{guid}/i/{inviteToken}` (permanent link),
+which the server redirects (302) to `/celebrations/{guid}?invite={inviteToken}`
+— old links in that form, and copies a messenger percent-encoded
+(`…%3Finvite%3D…`), are redirected the same way. The frontend calls this endpoint when a page opens with `?invite=`:
 
 **Query params**: `guid`, `invite` (both required).
 
