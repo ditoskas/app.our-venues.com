@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations, useFormatter } from "next-intl";
-import { Plus, Pencil, MapPin, Armchair } from "lucide-react";
+import { Plus, Pencil, MapPin, Armchair, ClipboardCheck } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import FormDialog from "@/components/FormDialog";
 import EventItemForm, { type SerializedEventItem } from "./EventItemForm";
@@ -22,14 +22,17 @@ type DialogState =
 
 export default function EventsManager({
   celebrationId,
+  guid,
   items,
   activeLanguages,
 }: {
   celebrationId: string;
+  guid: string;
   items: SerializedEventItem[];
   activeLanguages: AppLocale[];
 }) {
   const t = useTranslations("celebrations.events");
+  const tCheckin = useTranslations("celebrations.checkin");
   const tCommon = useTranslations("common");
   const format = useFormatter();
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -105,6 +108,18 @@ export default function EventsManager({
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-4">
+                      {/* Door check-in for this event — same host as the admin, so the
+                          login session works; a plain <a> (not the localized Link). */}
+                      <a
+                        href={`/celebrations/${guid}/checkin?event=${item.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={tCheckin("open")}
+                        aria-label={tCheckin("open")}
+                        className="text-muted transition-colors hover:text-accent-dark"
+                      >
+                        <ClipboardCheck size={16} />
+                      </a>
                       {item.hasSeating && (
                         <Link
                           href={`/celebrations/${celebrationId}/events/${item.id}/seating-layout`}

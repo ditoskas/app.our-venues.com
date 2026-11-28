@@ -284,6 +284,35 @@ celebration subdomain) carries Open Graph tags — `og:title` (the couple's
 names), `og:description` (date · headline), `og:image` (the invitation
 image, else the hero background) — so WhatsApp/Viber show a card.
 
+## `GET /api/public/checkin/{guid}` and `POST /api/public/checkin/{guid}/sync`
+
+Door check-in (frontend `checkin` page, works offline). **Access**: a
+logged-in admin-app user with access to the celebration (session cookie —
+the page runs on the same host), or the celebration's secret check-in key as
+`X-Checkin-Key` (or `?key=`). `401` otherwise, `404` for an unknown guid.
+
+**GET** → the snapshot the device stores:
+
+```json
+{
+  "guid": "…", "title": "Nikos & Eleni Wedding",
+  "events": [{ "id": "…", "title": { "el": "…", "en": "…" }, "date": "…", "hasSeating": true, "seatingLayout": [] }],
+  "guests": [{
+    "id": "…", "name": "Yannis Doukas", "expectedAttendees": 2, "confirmedAttendees": null,
+    "declined": false, "tableAssignments": [{ "eventId": "…", "tableId": "…" }],
+    "attendance": { "<eventId>": { "attendedAt": "…", "actualParticipants": 2 } }
+  }],
+  "serverTime": "…"
+}
+```
+
+No phones or emails. **POST** body `{"records": [{"guestId", "eventId",
+"actualParticipants" (integer 0–100), "attendedAt" (ISO, ≤ 1 day ahead)}]}`
+(≤ 2000; unknown guests/events dropped, malformed → `400`). For each
+guest+event the latest `attendedAt` wins. Response:
+`{"applied": n, "snapshot": {…same as GET…}}` so the device sees every
+device's check-ins.
+
 ## `GET /api/public/celebration/{guid}/seating`
 
 Reception Seating. Who sits at which table, for the "click a table, see

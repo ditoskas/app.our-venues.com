@@ -62,6 +62,7 @@ import {
 import { storageQuotaErrorMessage } from "@/lib/storageQuotaMessage";
 import { logAction } from "@/lib/logActions";
 import { samePhone } from "@/lib/invitationMessage";
+import { newCheckinKey, setCheckinKey } from "@/lib/checkin";
 import {
   recordInviteSent,
   regenerateInviteToken,
@@ -1136,4 +1137,44 @@ export async function updateGuestTableAssignmentsAction(
   });
   revalidatePath(`/celebrations/${celebrationId}/guests`);
   return redirect({ href: `/celebrations/${celebrationId}/guests`, locale: await getLocale() });
+}
+
+// ---------------------------------------------------------------------------
+// Door check-in — staff link (Events tab). CLAUDE.md "Check-in".
+// ---------------------------------------------------------------------------
+
+// Creates (or replaces) the secret check-in key; any previous staff link
+// stops working.
+export async function createCheckinKeyAction(celebrationId: string): Promise<void> {
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration) return;
+  const access = await assertTabAccess(celebration);
+  if ("error" in access) return;
+
+  await setCheckinKey(celebrationId, newCheckinKey());
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: "warning",
+    category: "Security",
+    message: celebration.checkinKey
+      ? `Replaced the staff check-in link of "${celebration.title}" (the old one no longer works)`
+      : `Created a staff check-in link for "${celebration.title}"`,
+  });
+  revalidatePath(`/celebrations/${celebrationId}/events`);
+}
+
+export async function revokeCheckinKeyAction(celebrationId: string): Promise<void> {
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration?.checkinKey) return;
+  const access = await assertTabAccess(celebration);
+  if ("error" in access) return;
+
+  await setCheckinKey(celebrationId, null);
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: "warning",
+    category: "Security",
+    message: `Removed the staff check-in link of "${celebration.title}"`,
+  });
+  revalidatePath(`/celebrations/${celebrationId}/events`);
 }

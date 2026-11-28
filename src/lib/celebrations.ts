@@ -89,6 +89,13 @@ export interface EventItem {
 
 export type InviteChannel = "whatsapp" | "viber" | "share";
 
+// A guest's check-in at one event (door check-in page, lib/checkin.ts).
+export interface GuestAttendance {
+  attendedAt: Date; // when the guest was checked in (device time)
+  actualParticipants: number; // how many actually came
+  recordedAt: Date; // when the server received it (sync time)
+}
+
 // A guest's table for one event (at most one per eventId). tableId points at
 // a SeatingLayoutElement.id of that event; a stale reference (table deleted)
 // simply stops resolving to a table.
@@ -120,6 +127,9 @@ export interface GuestItem {
   inviteOpenedAt?: Date; // first time the guest opened their personal link
   // Seating (Guests tab → "Assign table"); preserved by updateGuestItem().
   tableAssignments?: GuestTableAssignment[];
+  // Check-in per event, keyed by EventItem.id (only the latest check-in per
+  // event is kept — see lib/checkin.ts). Preserved by updateGuestItem().
+  attendance?: Record<string, GuestAttendance>;
 }
 
 // Seats a guest's party takes at a table: confirmed attendees once they've
@@ -146,6 +156,7 @@ export const GUEST_INVITE_FIELDS = [
   "inviteCount",
   "inviteOpenedAt",
   "tableAssignments",
+  "attendance",
 ] as const;
 
 // A guest-submitted photo from the "Live Events" tab — `eventId` points at
@@ -199,6 +210,9 @@ export interface Celebration {
   // Invitation message per language, with {name} {couple} {date} {link}
   // placeholders (lib/invitationMessage.ts). Unset languages use the default.
   invitationMessage?: LocalizedText;
+  // Secret for the staff check-in link (…/checkin?key=…), generated from the
+  // Events tab; unset = only logged-in users can open check-in.
+  checkinKey?: string;
   createdAt: Date;
 }
 
