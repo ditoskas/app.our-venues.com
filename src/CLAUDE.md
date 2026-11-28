@@ -1450,8 +1450,9 @@ per-feature.**
 ## Door check-in (offline)
 
 A page for the entrance: search the guest list, tap a guest, confirm how
-many people actually came. Works offline after one online visit; check-ins
-queue on the device and are sent with **Sync**.
+many people actually came. Works offline after one online visit. Online,
+each check-in syncs immediately; offline they queue on the device and sync
+automatically when the connection returns (**Sync** button as fallback).
 
 - **Where**: the frontend route `checkin`, i.e.
   `app.our-venues.com/celebrations/{guid}/checkin[?event=…][&key=…]` (served
