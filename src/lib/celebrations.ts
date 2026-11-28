@@ -488,6 +488,19 @@ export async function updateGuestTableAssignments(
   );
 }
 
+// Public sign-in: saves the email a guest verified (access/confirm) — only
+// when the guest still has none, so it never overwrites an address an admin
+// entered. Returns whether it was saved.
+export async function setGuestEmailIfMissing(id: string, guestId: string, email: string): Promise<boolean> {
+  const col = await celebrationsCollection();
+  const res = await col.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { "guests.$[g].email": email } },
+    { arrayFilters: [{ "g.id": guestId, $or: [{ "g.email": { $exists: false } }, { "g.email": "" }, { "g.email": null }] }] }
+  );
+  return res.modifiedCount > 0;
+}
+
 export async function deleteEventItem(id: string, itemId: string): Promise<void> {
   const celebration = await getCelebrationById(id);
   const events = (celebration?.events ?? []).filter((item) => item.id !== itemId);

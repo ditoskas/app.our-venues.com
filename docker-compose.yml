@@ -98,6 +98,16 @@ services:
       # here. Empty/unset is fine: the map picker just shows a "not configured"
       # message instead of a map.
       NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:-}
+      # Outgoing email (guest sign-in codes) through our mail server — root
+      # .env. Unset in dev = the code is shown on screen instead (see
+      # PUBLIC-API.md → access/confirm).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Our Venues}
       # Bind mounts on Windows/Mac don't reliably propagate native file-change events into
       # the container, so `next dev` (Turbopack) never notices edits. WATCHPACK_POLLING
       # makes webpack (see dev:docker script) poll the filesystem for changes instead.

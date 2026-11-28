@@ -198,57 +198,53 @@ at. Same access model as the route above (guid alone, no `isSitePublic`
 check): 404 if the guid doesn't exist, or if no invitation has been
 uploaded.
 
-## `GET /api/public/access/confirm`
+## `POST /api/public/access/confirm`
 
-Guest sign-in, called twice by the frontend's `GuestLoginForm` (the
-private-site access gate, the reservation page and the Live Events upload).
-Implemented in `app/api/public/access/confirm/route.ts` + `lib/guestAccess.ts`.
+Guest sign-in, used by the frontend's `GuestLoginForm` (reservation page,
+private-site access gate, Live Events upload). The 6-digit code is **emailed**
+(our mail server over SMTP, `lib/email/`). Implemented in `app/api/public/access/confirm/route.ts`
++ `lib/guestAccess.ts`. JSON body, `Cache-Control: no-store` responses.
 
-**Query params**:
+| Field | Notes |
+| --- | --- |
+| `guid` | The celebration's `guid`. |
+| `contact` | The guest's **email** (case-insensitive) or **phone**: digits with an optional leading `+`, **no spaces** (`+306938699188`, `00306938699188`, `6938699188` — all find the same guest). Matched with `samePhone()`: same digits once separators/`00` are dropped, or the same last 10 digits (number with or without country code). |
+| `email` | Only after `step: "email"` — where to send the code for a guest who has no email. |
+| `code` | The 6-digit code (verify step). |
+| `lang` | `el`/`en`/`ru` — language of the email (default: the guest's `locale`, then `el`). |
 
-| Param | Required | Notes |
-| --- | --- | --- |
-| `guid` | yes | The celebration's `guid`. |
-| `contact` | yes | The guest's phone (exact string match) or email (case-insensitive), as stored on one of the celebration's guests. |
-| `code` | no | Omitted on step 1 (request a code); the 6-digit code on step 2 (verify it). |
+**Flow**
 
-**Step 1** (no `code`) → `200`:
+1. `{guid, contact}` — guest has an email → a code is emailed to it:
+   `{"success": true, "step": "code", "sentTo": "n••e@example.com"}`.
+   Guest has **no** email → `{"success": true, "step": "email"}` (nothing sent).
+2. `{guid, contact, email}` — the code is emailed to `email` → `step: "code"`.
+   The address is saved on the guest **only when that code is verified**
+   (`GuestAccessCodes.pendingEmail` → `setGuestEmailIfMissing`), never replaces
+   an existing email, and must not belong to another guest of the celebration.
+   A guest who already has an email always gets the code there (a typed
+   `email` is ignored).
+3. `{guid, contact, code}` →
+   `{"success": true, "displayName", "maxAttendees", "token", "expiresAt"}` — the
+   signed guest token (see Live Events) expiring at `celebrationDate + 1 day`.
 
-```json
-{ "success": true, "code": "448114" }
-```
+Codes: single-use, 10 minutes, 5 wrong attempts, only the hash stored, a new
+one replaces the old; another code can't be requested within **30 s** of the
+last one.
 
-Issues a fresh **6-digit one-time code** (replacing any previous one for that
-guest), valid **10 minutes**, single-use, at most **5 wrong attempts** before
-it's discarded. Only its SHA-256 hash is stored (`GuestAccessCodes`, TTL
-index on `expiresAt`). **There's no email/SMS delivery yet, so the code is
-returned in the response** and the frontend shows it — this is a
-convenience gate, not strong identity: anyone who knows a guest's phone or
-email can sign in as them. Once delivery exists, stop returning `code`.
+**Errors** (`{"success": false, "error"?}`):
 
-**Step 2** (`code` present) → `200`:
+| Status | When |
+| --- | --- |
+| 400 `invalidContact` | Missing/malformed contact (phone with spaces or non-digits). |
+| 400 `invalidEmail` | Malformed `email`, or used by another guest of this celebration. |
+| 404 | Unknown guid, sign-in closed (no `celebrationDate`, or past `celebrationDate + 1 day`), no such guest, wrong/expired code — indistinguishable on purpose. |
+| 429 `tooSoon` | A code was sent less than 30 s ago. |
+| 502 `emailFailed` | The mail server refused or was unreachable (the code is discarded). |
+| 503 `emailUnavailable` | Production without `SMTP_HOST` / `SMTP_FROM_EMAIL`. |
 
-```json
-{
-  "success": true,
-  "displayName": "Marco Rossi",
-  "maxAttendees": 2,
-  "token": "<signed guest token>",
-  "expiresAt": "2032-09-13T00:00:00.000Z"
-}
-```
-
-`maxAttendees` is the guest's `expectedAttendees` (default 1). `token` is an
-HMAC-signed guest token (`createGuestToken()`; same `SESSION_SECRET`, but a
-separately derived key and a `typ: "guest"` claim, so it can never be used
-as an admin session or vice versa) naming the celebration and the guest;
-it and `expiresAt` both end at `celebrationDate + 1 day`.
-
-**Sign-in is open only while** the celebration has a `celebrationDate` and
-now is before `celebrationDate + 1 day`. `isSitePublic` doesn't matter here.
-
-**Every failure** — unknown `guid`, sign-in closed, no guest with that
-contact, wrong/expired/used code — is the same `404 {"success": false}`.
+**Local dev**: with no `SMTP_HOST` (and not production), nothing is
+emailed and the response carries the code as `devCode`; the form shows it.
 
 ## `GET /api/public/access/invite`
 
@@ -258,7 +254,7 @@ link). The frontend calls this endpoint when a page opens with `?invite=`:
 
 **Query params**: `guid`, `invite` (both required).
 
-**`200`** — the same result as `access/confirm` step 2, plus the guest's
+**`200`** — the same result as `access/confirm` step 3 (verify), plus the guest's
 `contact` (their email, or phone when there's no email), which the RSVP
 endpoint matches on:
 
@@ -372,7 +368,7 @@ The photo bytes (`imageUrl` above), `Cache-Control: public, max-age=300`,
 
 A signed-in guest posts a Live Events photo.
 
-- **Auth**: `Authorization: Bearer <token>` from `access/confirm` step 2.
+- **Auth**: `Authorization: Bearer <token>` from `access/confirm` step 3 (verify).
   The celebration and the guest come **only** from the token (no `guid` or
   `contact` in the request). `401` if the token is missing, invalid,
   expired, or its guest is no longer on the celebration's guest list.

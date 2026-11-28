@@ -3,10 +3,10 @@
 // celebration's guests by contact (phone/email) + a one-time code, and gets
 // a signed guest token for guest-only actions (uploading Live Events photos).
 //
-// There's no email/SMS delivery yet: the code is returned by step 1 itself and
-// the frontend shows it. That makes this a convenience gate, not strong
-// identity — anyone who knows a guest's phone/email can sign in as them. When
-// delivery exists, stop returning the code (see issueAccessCode()).
+// The code is emailed to the guest (lib/email, access/confirm route). A guest
+// without an email gives one first; it is saved on the guest only once the
+// code sent to it is verified (pendingEmail below), so a typo can't lock the
+// guest out and nobody can attach an address to another guest unverified.
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { Collection, ObjectId } from "mongodb";
 import { getDb } from "./mongodb";
@@ -14,7 +14,9 @@ import type { Celebration, GuestItem } from "./celebrations";
 import { samePhone } from "./invitationMessage";
 
 export const GUEST_ACCESS_CODES_COLLECTION = "GuestAccessCodes";
-const CODE_TTL_MS = 10 * 60 * 1000;
+export const CODE_TTL_MINUTES = 10;
+const CODE_TTL_MS = CODE_TTL_MINUTES * 60 * 1000;
+const RESEND_AFTER_MS = 30 * 1000;
 const MAX_CODE_ATTEMPTS = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -23,6 +25,9 @@ interface GuestAccessCode {
   celebrationId: string;
   guestId: string;
   codeHash: string;
+  // Email the code was sent to when the guest had none — saved on the
+  // guest when this code is verified.
+  pendingEmail?: string;
   attempts: number;
   expiresAt: Date;
   createdAt: Date;
@@ -81,18 +86,34 @@ function hashCode(code: string): string {
   return createHash("sha256").update(code).digest("hex");
 }
 
-// A fresh 6-digit code for this guest, replacing any previous one. Only its
-// hash is stored. Returned so the caller can hand it back (no delivery yet).
-export async function issueAccessCode(celebrationId: string, guestId: string): Promise<string> {
-  const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+export class CodeRequestedTooSoonError extends Error {}
+
+// A fresh 6-digit code for this guest, replacing any previous one; only its
+// hash is stored. Returned for the caller to email. Refused (throws
+// CodeRequestedTooSoonError) within RESEND_AFTER_MS of the previous code, so
+// the form can't be used to flood a guest's inbox.
+export async function issueAccessCode(
+  celebrationId: string,
+  guestId: string,
+  pendingEmail?: string
+): Promise<string> {
   const col = await codesCollection();
-  await col.deleteMany({ celebrationId, guestId });
   const now = new Date();
+  const recent = await col.findOne({
+    celebrationId,
+    guestId,
+    createdAt: { $gt: new Date(now.getTime() - RESEND_AFTER_MS) },
+  });
+  if (recent) throw new CodeRequestedTooSoonError();
+
+  const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+  await col.deleteMany({ celebrationId, guestId });
   await col.insertOne({
     _id: new ObjectId(),
     celebrationId,
     guestId,
     codeHash: hashCode(code),
+    ...(pendingEmail ? { pendingEmail } : {}),
     attempts: 0,
     expiresAt: new Date(now.getTime() + CODE_TTL_MS),
     createdAt: now,
@@ -100,18 +121,30 @@ export async function issueAccessCode(celebrationId: string, guestId: string): P
   return code;
 }
 
+// Forget an issued code (e.g. its email couldn't be sent), so the guest can
+// request a new one right away.
+export async function discardAccessCode(celebrationId: string, guestId: string): Promise<void> {
+  const col = await codesCollection();
+  await col.deleteMany({ celebrationId, guestId });
+}
+
 // Single-use: a correct code is deleted. A wrong one counts an attempt; after
 // MAX_CODE_ATTEMPTS the code is discarded and the guest must request a new one.
-export async function verifyAccessCode(celebrationId: string, guestId: string, code: string): Promise<boolean> {
+// Returns null when wrong/expired, else what the code carried.
+export async function verifyAccessCode(
+  celebrationId: string,
+  guestId: string,
+  code: string
+): Promise<{ pendingEmail?: string } | null> {
   const col = await codesCollection();
   const record = await col.findOne({ celebrationId, guestId, expiresAt: { $gt: new Date() } });
-  if (!record) return false;
+  if (!record) return null;
 
   const given = Buffer.from(hashCode(code.trim()), "hex");
   const stored = Buffer.from(record.codeHash, "hex");
   if (given.length === stored.length && timingSafeEqual(given, stored)) {
     await col.deleteOne({ _id: record._id });
-    return true;
+    return { pendingEmail: record.pendingEmail };
   }
 
   if (record.attempts + 1 >= MAX_CODE_ATTEMPTS) {
@@ -119,7 +152,21 @@ export async function verifyAccessCode(celebrationId: string, guestId: string, c
   } else {
     await col.updateOne({ _id: record._id }, { $inc: { attempts: 1 } });
   }
-  return false;
+  return null;
+}
+
+// "name@example.com" → "n••e@example.com" — tells the guest where the code
+// went without revealing the address to whoever typed the phone.
+export function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!domain) return "•••";
+  const shown = local.length <= 2 ? local[0] ?? "" : `${local[0]}${"•".repeat(Math.min(local.length - 2, 6))}${local[local.length - 1]}`;
+  return `${shown}@${domain}`;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export function isEmailInput(raw: string): boolean {
+  return raw.length <= 254 && EMAIL_PATTERN.test(raw);
 }
 
 // ---------------------------------------------------------------------------

@@ -45,15 +45,45 @@ export function normalizePhone(raw: string | undefined, defaultCountryCode = "30
   return /^\d{8,15}$/.test(digits) ? digits : null;
 }
 
-// Two phone numbers are the same person when they're identical as typed, or
-// normalize to the same international number ("+30 694 411 1222",
-// "00306944111222" and "6944111222" all match). Used wherever a guest is
-// looked up by phone (RSVP, sign-in, duplicate check).
+// What a guest may type as a phone on the public site: digits with an
+// optional leading "+", no spaces or separators ("+306938699188",
+// "00306938699188", "6938699188"). Spaced forms ("0030 6938699188") are
+// rejected so the input is unambiguous.
+export const PHONE_INPUT_PATTERN = /^\+?\d{8,15}$/;
+
+export function isPhoneInput(raw: string): boolean {
+  return PHONE_INPUT_PATTERN.test(raw.trim());
+}
+
+// Digits only, international prefix "00" dropped ("+30 694-411 1222" →
+// "306944111222", "00306944111222" → "306944111222").
+function phoneDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  return digits.startsWith("00") ? digits.slice(2) : digits;
+}
+
+// How many trailing digits identify a number regardless of country code —
+// a national mobile/landline number (Greek, Russian, most of Europe) is
+// 10 digits, so "%6938699188" matches "+306938699188" and "6938699188".
+const NATIONAL_DIGITS = 10;
+
+// Two phone numbers are the same person when they're identical as typed, the
+// same digits once separators/"00" are dropped, or — both at least 10 digits —
+// end in the same 10 digits (i.e. the same number with or without a country
+// code: "+30 694 411 1222", "00306944111222", "6944111222" all match). Used
+// wherever a guest is looked up by phone (RSVP, sign-in, duplicate check).
 export function samePhone(a: string | undefined, b: string | undefined): boolean {
   if (!a || !b) return false;
   if (a.trim() === b.trim()) return true;
-  const na = normalizePhone(a);
-  return !!na && na === normalizePhone(b);
+  const da = phoneDigits(a);
+  const db = phoneDigits(b);
+  if (da.length < 8 || db.length < 8) return false;
+  if (da === db) return true;
+  return (
+    da.length >= NATIONAL_DIGITS &&
+    db.length >= NATIONAL_DIGITS &&
+    da.slice(-NATIONAL_DIGITS) === db.slice(-NATIONAL_DIGITS)
+  );
 }
 
 // Opens a WhatsApp chat with that number, message pre-filled (phone app,
