@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Pencil } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import FormDialog from "@/components/FormDialog";
+import MobileCards from "@/components/MobileCards";
 import SubscriptionPackageForm from "./SubscriptionPackageForm";
 import DeleteSubscriptionPackageButton from "./DeleteSubscriptionPackageButton";
 import {
@@ -37,6 +38,22 @@ export default function SubscriptionPackagesManager({
   const tCommon = useTranslations("common");
   const [dialog, setDialog] = useState<DialogState>(null);
 
+  // Shared by the desktop table and the mobile cards.
+  const rowActions = (pkg: SerializedSubscriptionPackage) => (
+    <div className="flex items-center justify-end gap-4">
+      <button
+        type="button"
+        onClick={() => setDialog({ mode: "edit", pkg })}
+        title={t("edit")}
+        aria-label={t("edit")}
+        className="text-muted transition-colors hover:text-accent-dark"
+      >
+        <Pencil size={16} />
+      </button>
+      <DeleteSubscriptionPackageButton action={deleteSubscriptionPackageAction.bind(null, pkg._id)} />
+    </div>
+  );
+
   return (
     <div>
       <PageHeader
@@ -52,8 +69,20 @@ export default function SubscriptionPackagesManager({
         }
       />
 
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full min-w-[720px] text-sm">
+      <MobileCards
+        items={packages}
+        getKey={(pkg) => pkg._id}
+        title={(pkg) => pkg.name}
+        fields={[
+          { label: t("table.maxUsers"), render: (pkg) => pkg.maxUsers },
+          { label: t("table.maxBronzeCelebrations"), render: (pkg) => pkg.maxBronzeCelebrations },
+          { label: t("table.maxSilverCelebrations"), render: (pkg) => pkg.maxSilverCelebrations },
+          { label: t("table.maxGoldCelebrations"), render: (pkg) => pkg.maxGoldCelebrations },
+        ]}
+        actions={(pkg) => rowActions(pkg)}
+      />
+      <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+        <table className="data-table w-full min-w-[720px] text-sm">
           <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
             <tr>
               <th className="px-4 py-3">{t("table.name")}</th>
@@ -72,22 +101,7 @@ export default function SubscriptionPackagesManager({
                 <td className="px-4 py-3 text-muted">{pkg.maxBronzeCelebrations}</td>
                 <td className="px-4 py-3 text-muted">{pkg.maxSilverCelebrations}</td>
                 <td className="px-4 py-3 text-muted">{pkg.maxGoldCelebrations}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setDialog({ mode: "edit", pkg })}
-                      title={t("edit")}
-                      aria-label={t("edit")}
-                      className="text-muted transition-colors hover:text-accent-dark"
-                    >
-                      <Pencil size={16} />
-                    </button>
-                    <DeleteSubscriptionPackageButton
-                      action={deleteSubscriptionPackageAction.bind(null, pkg._id)}
-                    />
-                  </div>
-                </td>
+                <td className="px-4 py-3">{rowActions(pkg)}</td>
               </tr>
             ))}
           </tbody>

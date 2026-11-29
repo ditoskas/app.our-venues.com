@@ -1,12 +1,20 @@
 {
   "brand": "Our Venues",
   "common": {
+    "pagination": {
+      "label": "Σελίδες",
+      "range": "{from}–{to} από {total}",
+      "previous": "Προηγούμενη σελίδα",
+      "next": "Επόμενη σελίδα"
+    },
     "close": "Κλείσιμο",
     "actions": "Ενέργειες",
     "storageQuotaExceeded": "Δεν υπάρχει αρκετός αποθηκευτικός χώρος: χρησιμοποιούνται {used} από {quota}, το αρχείο χρειάζεται {incoming}. Διαγράψτε κάποιες εικόνες ή ζητήστε μεγαλύτερο όριο.",
     "celebrationStorageQuotaExceeded": "Δεν υπάρχει αρκετός αποθηκευτικός χώρος για αυτή την εκδήλωση: χρησιμοποιούνται {used} από τα {quota} της, το αρχείο χρειάζεται {incoming}. Διαγράψτε κάποιες εικόνες ή αυξήστε το όριο της εκδήλωσης."
   },
   "nav": {
+    "openMenu": "Άνοιγμα μενού",
+    "closeMenu": "Κλείσιμο μενού",
     "users": "Χρήστες",
     "celebrations": "Τελετές",
     "professionals": "Επαγγελματίες",
@@ -286,6 +294,7 @@
     }
   },
   "celebrations": {
+    "noResults": "Δεν βρέθηκαν τελετές.",
     "title": "Τελετές",
     "newCelebration": "Νέα τελετή",
     "searchPlaceholder": "Αναζήτηση τελετών…",

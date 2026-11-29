@@ -1875,6 +1875,34 @@ domains by `deployments/deployment-our-venues-celebration-site.yml` — the full
 
 ## Conventions
 
+- **Mobile (≥ 360px wide must work, no page-level horizontal scroll)**:
+  - `Navbar.tsx` shows the links + user menu inline from `md`; below it a menu
+    button opens a panel with the same links, Profile and Logout (it closes
+    on navigation — its open state is tied to the pathname it was opened on).
+  - `PageHeader` wraps: title + action on one row, the `middle` (search) on its
+    own row below on phones; long titles wrap.
+  - Wide tables sit in an `overflow-x-auto` box with a `min-w-[…]`; give the
+    `<table>` the **`data-table`** class when its last column is the row
+    actions — that column then stays pinned to the right edge (globals.css),
+    and on phones it's capped in width with the icons wrapping. Not for
+    tables whose last column is data (e.g. log actions).
+  - **Cards instead of tables on phones** for every list: a card per row
+    below `md` (every field visible, vertical scrolling only), the table from
+    `md` (`hidden md:block`). Celebrations and Guests have hand-made cards;
+    Events, Timeline, Live Events, Professionals, Users, Subscription packages
+    and Log actions use the generic `components/MobileCards.tsx` (title,
+    subtitle, labelled `fields` — `wide` spans the row, `hidden` skips an
+    empty one — and `actions`). Each manager keeps its cell content / actions
+    in small helpers used by both the table and the cards, so they can't
+    drift apart. A new list should do the same.
+  - **Pagination**: `components/Pagination.tsx` (`PAGE_SIZE` 20, client-side,
+    "1–20 of 45" + pages) on the celebrations list; searching resets to page
+    1, and the current page is clamped when rows disappear.
+  - Section navigation becomes a dropdown on phones: `MobileSectionSelect`
+    (a native `<select>` that navigates) replaces the celebration tab bar
+    (`CelebrationTabsNav`) and the settings side menu (`SettingsSidebar`,
+    shown at the top) below `md`; the tab bar / sidebar show from `md` up.
+    `FormDialog` keeps 1rem side margins on phones.
 - App Router only; no `pages/` directory.
 - Client components only where interactivity is needed (e.g. `Navbar.tsx`
   for active-route highlighting) — pages default to server components.

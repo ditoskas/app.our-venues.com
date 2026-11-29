@@ -1,12 +1,20 @@
 {
   "brand": "Our Venues",
   "common": {
+    "pagination": {
+      "label": "Pages",
+      "range": "{from}–{to} of {total}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
     "close": "Close",
     "actions": "Actions",
     "storageQuotaExceeded": "Not enough storage space: {used} of {quota} used, this upload needs {incoming}. Remove some images or ask for a larger quota.",
     "celebrationStorageQuotaExceeded": "Not enough storage space for this celebration: {used} of its {quota} used, this upload needs {incoming}. Remove some images or raise the celebration's quota."
   },
   "nav": {
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
     "users": "Users",
     "celebrations": "Celebrations",
     "professionals": "Professionals",
@@ -286,6 +294,7 @@
     }
   },
   "celebrations": {
+    "noResults": "No celebrations found.",
     "title": "Celebrations",
     "newCelebration": "New celebration",
     "searchPlaceholder": "Search celebrations…",

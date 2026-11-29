@@ -33,9 +33,9 @@ export default function FormDialog({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="fixed top-1/2 left-1/2 m-0 max-h-[85vh] w-full max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-surface p-0 text-foreground backdrop:bg-black/40"
+      className="fixed top-1/2 left-1/2 m-0 max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-surface p-0 text-foreground backdrop:bg-black/40"
     >
-      <div className="flex items-center justify-between border-b border-border px-6 py-4">
+      <div className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-6">
         <h2 className="font-serif text-xl text-foreground">{title}</h2>
         <button
           type="button"
@@ -47,7 +47,7 @@ export default function FormDialog({
           <X size={18} />
         </button>
       </div>
-      <div className="p-6">{children}</div>
+      <div className="p-4 sm:p-6">{children}</div>
     </dialog>
   );
 }

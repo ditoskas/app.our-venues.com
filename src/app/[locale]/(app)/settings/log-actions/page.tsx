@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { listLogActions, type LogActionType } from "@/lib/logActions";
 import PageHeader from "@/components/PageHeader";
+import MobileCards from "@/components/MobileCards";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,35 @@ export default async function LogActionsPage() {
           <p className="text-sm text-muted">{t("empty")}</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <>
+        <MobileCards
+          items={entries}
+          getKey={(entry) => entry._id.toString()}
+          title={(entry) => entry.message}
+          subtitle={(entry) => format.dateTime(entry.createdAt, { dateStyle: "medium", timeStyle: "short" })}
+          fields={[
+            {
+              label: t("table.user"),
+              render: (entry) => (
+                <span className="break-all text-muted">
+                  {entry.userId}
+                  {entry.actingAsBy && (
+                    <span className="mt-1 block text-xs text-accent-dark">
+                      {t("actingAsBy", { userId: entry.actingAsBy })}
+                    </span>
+                  )}
+                </span>
+              ),
+              wide: true,
+            },
+            {
+              label: t("table.type"),
+              render: (entry) => <span className={`font-medium ${TYPE_STYLES[entry.type]}`}>{entry.type}</span>,
+            },
+            { label: t("table.category"), render: (entry) => entry.category },
+          ]}
+        />
+        <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
               <tr>
@@ -74,6 +103,7 @@ export default async function LogActionsPage() {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

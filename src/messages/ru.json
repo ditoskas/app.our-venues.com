@@ -1,12 +1,20 @@
 {
   "brand": "Our Venues",
   "common": {
+    "pagination": {
+      "label": "Страницы",
+      "range": "{from}–{to} из {total}",
+      "previous": "Предыдущая страница",
+      "next": "Следующая страница"
+    },
     "close": "Закрыть",
     "actions": "Действия",
     "storageQuotaExceeded": "Недостаточно места: использовано {used} из {quota}, для загрузки нужно {incoming}. Удалите часть изображений или запросите увеличение лимита.",
     "celebrationStorageQuotaExceeded": "Недостаточно места для этого торжества: использовано {used} из его {quota}, для загрузки нужно {incoming}. Удалите часть изображений или увеличьте лимит торжества."
   },
   "nav": {
+    "openMenu": "Открыть меню",
+    "closeMenu": "Закрыть меню",
     "users": "Пользователи",
     "celebrations": "Торжества",
     "professionals": "Специалисты",
@@ -286,6 +294,7 @@
     }
   },
   "celebrations": {
+    "noResults": "Торжества не найдены.",
     "title": "Торжества",
     "newCelebration": "Новое торжество",
     "searchPlaceholder": "Поиск торжеств…",

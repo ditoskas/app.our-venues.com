@@ -73,6 +73,118 @@ export default function GuestsManager({
     };
   }, [invite.invitationImageUrl]);
 
+  // Cell content, shared by the desktop table and the mobile cards.
+  const rowTint = (item: SerializedGuestItem) =>
+    item.confirmationDate ? "bg-emerald-50" : item.deniedDate ? "bg-red-50" : "";
+
+  const contactLinks = (item: SerializedGuestItem) => (
+    <div className="flex flex-col gap-1 text-xs">
+      {item.phone && (
+        <a
+          href={`tel:${item.phone}`}
+          className="flex items-center gap-1.5 text-muted transition-colors hover:text-accent-dark"
+        >
+          <Phone size={12} />
+          {item.phone}
+        </a>
+      )}
+      {item.email && (
+        <a
+          href={`mailto:${item.email}`}
+          className="flex items-center gap-1.5 break-all text-muted transition-colors hover:text-accent-dark"
+        >
+          <Mail size={12} className="shrink-0" />
+          {item.email}
+        </a>
+      )}
+    </div>
+  );
+
+  const rsvpStatus = (item: SerializedGuestItem) =>
+    item.confirmationDate ? (
+      <span className="font-medium text-emerald-700">
+        {t("confirmed")} ·{" "}
+        {format.dateTime(new Date(item.confirmationDate), { dateStyle: "medium", timeZone: "UTC" })}
+      </span>
+    ) : item.deniedDate ? (
+      <span className="font-medium text-red-600">
+        {t("denied")} · {format.dateTime(new Date(item.deniedDate), { dateStyle: "medium", timeZone: "UTC" })}
+      </span>
+    ) : (
+      <span className="text-muted">—</span>
+    );
+
+  const tablesInfo = (item: SerializedGuestItem) =>
+    item.tableAssignments?.length ? (
+      <div className="flex flex-col gap-1 text-xs text-muted">
+        {item.tableAssignments.map((a) => {
+          const event = seatingEvents.find((e) => e.id === a.eventId);
+          const table = event?.tables.find((tb) => tb.id === a.tableId);
+          return (
+            <span key={`${a.eventId}-${a.tableId}`}>
+              {event?.title ?? "?"}: {table?.code ?? "?"}
+            </span>
+          );
+        })}
+      </div>
+    ) : (
+      <span className="text-muted">—</span>
+    );
+
+  const inviteStatus = (item: SerializedGuestItem) =>
+    item.invitedAt ? (
+      <div className="flex flex-col gap-0.5">
+        <span className="text-foreground">
+          {tInv("sentVia", {
+            date: format.dateTime(new Date(item.invitedAt), { dateStyle: "medium" }),
+            via: tInv(`channels.${item.invitedVia ?? "share"}`),
+          })}
+          {(item.inviteCount ?? 0) > 1 && ` (×${item.inviteCount})`}
+        </span>
+        {item.inviteOpenedAt && (
+          <span className="text-emerald-700">
+            {tInv("openedOn", { date: format.dateTime(new Date(item.inviteOpenedAt), { dateStyle: "medium" }) })}
+          </span>
+        )}
+      </div>
+    ) : (
+      <span className="text-muted">{tInv("notSent")}</span>
+    );
+
+  const rowActions = (item: SerializedGuestItem) => (
+    <div className="flex flex-wrap items-center justify-end gap-4">
+      <GuestInviteActions
+        celebrationId={celebrationId}
+        guest={item}
+        invite={invite}
+        invitationImage={invitationImage}
+      />
+      <span className="h-4 w-px bg-border" aria-hidden />
+      {hasSeatingEvents && (
+        <button
+          type="button"
+          onClick={() => setDialog({ mode: "assignTable", item })}
+          disabled={!!item.deniedDate}
+          title={item.deniedDate ? t("assignTable.deniedTooltip") : t("assignTable.action")}
+          aria-label={item.deniedDate ? t("assignTable.deniedTooltip") : t("assignTable.action")}
+          className="text-muted transition-colors hover:text-accent-dark disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <Armchair size={16} />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => setDialog({ mode: "edit", item })}
+        title={t("edit")}
+        aria-label={t("edit")}
+        className="text-muted transition-colors hover:text-accent-dark"
+      >
+        <Pencil size={16} />
+      </button>
+      <DeleteGuestItemButton action={deleteGuestItemAction.bind(null, celebrationId, item.id)} />
+    </div>
+  );
+
   const notInvitedCount = items.filter((i) => !i.invitedAt).length;
   const visible = useMemo(
     () => (onlyNotInvited ? items.filter((i) => !i.invitedAt) : items),
@@ -105,8 +217,46 @@ export default function GuestsManager({
           <p className="text-sm text-muted">{t("empty")}</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[1100px] text-sm">
+        <>
+        {/* Phones: one card per guest, everything visible, scrolling only up
+            and down. */}
+        <ul className="flex flex-col gap-4 md:hidden">
+          {visible.map((item) => (
+            <li key={item.id} className={`rounded-lg border border-border p-4 ${rowTint(item) || "bg-surface"}`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <span className="font-medium text-foreground">{item.name}</span>
+                <span className="text-xs">{rsvpStatus(item)}</span>
+              </div>
+              <div className="mt-2">{contactLinks(item)}</div>
+
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                <div>
+                  <dt className="text-xs tracking-wide text-muted uppercase">{t("table.expectedAttendees")}</dt>
+                  <dd className="text-foreground">{item.expectedAttendees ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs tracking-wide text-muted uppercase">{t("table.confirmedAttendees")}</dt>
+                  <dd className="text-foreground">{item.confirmedAttendees ?? "—"}</dd>
+                </div>
+                {hasSeatingEvents && (
+                  <div className="col-span-2">
+                    <dt className="text-xs tracking-wide text-muted uppercase">{t("table.tables")}</dt>
+                    <dd>{tablesInfo(item)}</dd>
+                  </div>
+                )}
+                <div className="col-span-2">
+                  <dt className="text-xs tracking-wide text-muted uppercase">{tInv("column")}</dt>
+                  <dd className="text-xs">{inviteStatus(item)}</dd>
+                </div>
+              </dl>
+
+              <div className="mt-4 border-t border-border pt-3">{rowActions(item)}</div>
+            </li>
+          ))}
+        </ul>
+
+        <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+          <table className="data-table w-full min-w-[1100px] text-sm">
             <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
               <tr>
                 <th className="px-4 py-3">{t("table.name")}</th>
@@ -132,132 +282,19 @@ export default function GuestsManager({
                   }
                 >
                   <td className="px-4 py-3 text-foreground">{item.name}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-col gap-1 text-xs">
-                      {item.phone && (
-                        <a
-                          href={`tel:${item.phone}`}
-                          className="flex items-center gap-1.5 text-muted transition-colors hover:text-accent-dark"
-                        >
-                          <Phone size={12} />
-                          {item.phone}
-                        </a>
-                      )}
-                      {item.email && (
-                        <a
-                          href={`mailto:${item.email}`}
-                          className="flex items-center gap-1.5 text-muted transition-colors hover:text-accent-dark"
-                        >
-                          <Mail size={12} />
-                          {item.email}
-                        </a>
-                      )}
-                    </div>
-                  </td>
+                  <td className="px-4 py-3">{contactLinks(item)}</td>
                   <td className="px-4 py-3 text-muted">{item.expectedAttendees}</td>
                   <td className="px-4 py-3 text-muted">{item.confirmedAttendees}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    {item.confirmationDate ? (
-                      <span className="font-medium text-emerald-700">
-                        {t("confirmed")} ·{" "}
-                        {format.dateTime(new Date(item.confirmationDate), {
-                          dateStyle: "medium",
-                          timeZone: "UTC",
-                        })}
-                      </span>
-                    ) : item.deniedDate ? (
-                      <span className="font-medium text-red-600">
-                        {t("denied")} ·{" "}
-                        {format.dateTime(new Date(item.deniedDate), {
-                          dateStyle: "medium",
-                          timeZone: "UTC",
-                        })}
-                      </span>
-                    ) : (
-                      <span className="text-muted">—</span>
-                    )}
-                  </td>
-                  {hasSeatingEvents && (
-                    <td className="px-4 py-3">
-                      {item.tableAssignments?.length ? (
-                        <div className="flex flex-col gap-1 text-xs text-muted">
-                          {item.tableAssignments.map((a) => {
-                            const event = seatingEvents.find((e) => e.id === a.eventId);
-                            const table = event?.tables.find((tb) => tb.id === a.tableId);
-                            return (
-                              <span key={`${a.eventId}-${a.tableId}`}>
-                                {event?.title ?? "?"}: {table?.code ?? "?"}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
-                    </td>
-                  )}
-                  <td className="px-4 py-3 text-xs whitespace-nowrap">
-                    {item.invitedAt ? (
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-foreground">
-                          {tInv("sentVia", {
-                            date: format.dateTime(new Date(item.invitedAt), { dateStyle: "medium" }),
-                            via: tInv(`channels.${item.invitedVia ?? "share"}`),
-                          })}
-                          {(item.inviteCount ?? 0) > 1 && ` (×${item.inviteCount})`}
-                        </span>
-                        {item.inviteOpenedAt && (
-                          <span className="text-emerald-700">
-                            {tInv("openedOn", {
-                              date: format.dateTime(new Date(item.inviteOpenedAt), { dateStyle: "medium" }),
-                            })}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-muted">{tInv("notSent")}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-4">
-                      <GuestInviteActions
-                        celebrationId={celebrationId}
-                        guest={item}
-                        invite={invite}
-                        invitationImage={invitationImage}
-                      />
-                      <span className="h-4 w-px bg-border" aria-hidden />
-                      {hasSeatingEvents && (
-                        <button
-                          type="button"
-                          onClick={() => setDialog({ mode: "assignTable", item })}
-                          disabled={!!item.deniedDate}
-                          title={item.deniedDate ? t("assignTable.deniedTooltip") : t("assignTable.action")}
-                          aria-label={item.deniedDate ? t("assignTable.deniedTooltip") : t("assignTable.action")}
-                          className="text-muted transition-colors hover:text-accent-dark disabled:cursor-not-allowed disabled:opacity-30"
-                        >
-                          <Armchair size={16} />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setDialog({ mode: "edit", item })}
-                        title={t("edit")}
-                        aria-label={t("edit")}
-                        className="text-muted transition-colors hover:text-accent-dark"
-                      >
-                        <Pencil size={16} />
-                      </button>
-                      <DeleteGuestItemButton
-                        action={deleteGuestItemAction.bind(null, celebrationId, item.id)}
-                      />
-                    </div>
-                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">{rsvpStatus(item)}</td>
+                  {hasSeatingEvents && <td className="px-4 py-3">{tablesInfo(item)}</td>}
+                  <td className="px-4 py-3 text-xs whitespace-nowrap">{inviteStatus(item)}</td>
+                  <td className="px-4 py-3">{rowActions(item)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       <FormDialog
