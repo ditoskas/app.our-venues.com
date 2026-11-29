@@ -129,7 +129,7 @@ services:
   # production Dockerfile (no live reload: rebuild after a worker change with
   # `docker compose up -d --build worker`). Same Mongo/S3/SMTP as the backend;
   # Hangfire keeps its state in the "o-gamos-mas-hangfire" database.
-  # Dashboard: http://localhost:5080/hangfire (user admin / password below).
+  # Dashboard: http://localhost:5080/hangfire (admin / admin unless set below).
   worker:
     build:
       context: ../worker.app-our-venues.com
@@ -160,6 +160,7 @@ services:
       Smtp__FromName: ${SMTP_FROM_NAME:-Our Venues}
       Worker__ApiKey: ${WORKER_API_KEY:-dev-worker-key-change-me}
       Worker__PublicAppOrigin: http://localhost:3000
+      Hangfire__DashboardUsername: ${HANGFIRE_DASHBOARD_USERNAME:-admin}
       Hangfire__DashboardPassword: ${HANGFIRE_DASHBOARD_PASSWORD:-admin}
     ports:
       - "5080:8080"
