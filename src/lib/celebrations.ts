@@ -179,6 +179,17 @@ export interface LiveEventItem {
   description?: string;
 }
 
+// An internal to-do for the celebration's planning (Todo tab) — admin-only,
+// never exposed on the public API, so plain single-language strings rather
+// than LocalizedText. `completedAt` unset = still open.
+export interface TodoItem {
+  id: string;
+  title: string;
+  description?: string;
+  scheduleAt?: Date;
+  completedAt?: Date;
+}
+
 export interface Celebration {
   _id: ObjectId;
   guid: string;
@@ -207,6 +218,7 @@ export interface Celebration {
   events?: EventItem[];
   guests?: GuestItem[];
   liveEvents?: LiveEventItem[];
+  todos?: TodoItem[];
   // Invitation message per language, with {name} {couple} {date} {link}
   // placeholders (lib/invitationMessage.ts). Unset languages use the default.
   invitationMessage?: LocalizedText;
@@ -581,4 +593,35 @@ export async function deleteLiveEventItem(id: string, itemId: string): Promise<v
 export async function deleteCelebration(id: string): Promise<void> {
   const col = await celebrationsCollection();
   await col.deleteOne({ _id: new ObjectId(id) });
+}
+
+async function setCelebrationTodos(id: string, todos: TodoItem[]): Promise<void> {
+  const col = await celebrationsCollection();
+  await col.updateOne({ _id: new ObjectId(id) }, { $set: { todos } });
+}
+
+// Same read-modify-write-the-whole-array approach as timeline/events/guests.
+export async function addTodoItem(id: string, item: Omit<TodoItem, "id">): Promise<TodoItem> {
+  const celebration = await getCelebrationById(id);
+  const newItem: TodoItem = { id: new ObjectId().toString(), ...item };
+  await setCelebrationTodos(id, [...(celebration?.todos ?? []), newItem]);
+  return newItem;
+}
+
+export async function updateTodoItem(
+  id: string,
+  itemId: string,
+  item: Omit<TodoItem, "id">
+): Promise<void> {
+  const celebration = await getCelebrationById(id);
+  const todos = (celebration?.todos ?? []).map((existing) =>
+    existing.id === itemId ? { ...item, id: itemId } : existing
+  );
+  await setCelebrationTodos(id, todos);
+}
+
+export async function deleteTodoItem(id: string, itemId: string): Promise<void> {
+  const celebration = await getCelebrationById(id);
+  const todos = (celebration?.todos ?? []).filter((item) => item.id !== itemId);
+  await setCelebrationTodos(id, todos);
 }

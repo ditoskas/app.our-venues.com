@@ -36,6 +36,10 @@ import {
   updateGuestItem,
   deleteGuestItem,
   deleteLiveEventItem,
+  addTodoItem,
+  updateTodoItem,
+  deleteTodoItem,
+  type TodoItem,
   type Celebration,
   type CelebrationInfoInput,
   type CelebrationStoryInput,
@@ -648,6 +652,179 @@ export async function deleteEventItemAction(celebrationId: string, itemId: strin
   });
 
   revalidatePath(`/celebrations/${celebrationId}/events`);
+}
+
+export interface TodoItemFormState {
+  error?: string;
+  // Set on a successful save — the form closes its dialog (no redirect: the
+  // list is shown both on the Todo tab and the standalone /todos/[id] page).
+  done?: boolean;
+}
+
+// The todo list renders on two routes; refresh both after any change.
+function revalidateTodos(celebrationId: string): void {
+  revalidatePath(`/celebrations/${celebrationId}/todos`);
+  revalidatePath(`/todos/${celebrationId}`);
+}
+
+// `<input type="datetime-local">` sends "YYYY-MM-DDTHH:mm" with no zone.
+// Stored as that wall-clock time in UTC (and shown back with timeZone UTC),
+// the same no-zone-shift convention the app's plain date fields use.
+function parseOptionalDateTime(value: FormDataEntryValue | null): Date | undefined {
+  const s = String(value ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(s)) return undefined;
+  const d = new Date(`${s}Z`);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
+// `completed` is a checkbox: ticking it stamps completedAt now, but re-saving
+// an already-completed todo keeps its original completion time.
+function readTodoItemForm(
+  formData: FormData,
+  existing?: TodoItem
+): { error: string } | Omit<TodoItem, "id"> {
+  const title = String(formData.get("title") ?? "").trim();
+  if (!title) return { error: "required" };
+
+  const description = String(formData.get("description") ?? "").trim() || undefined;
+  const scheduleAt = parseOptionalDateTime(formData.get("scheduleAt"));
+  const completedAt =
+    formData.get("completed") === "on" ? (existing?.completedAt ?? new Date()) : undefined;
+
+  return {
+    title,
+    ...(description ? { description } : {}),
+    ...(scheduleAt ? { scheduleAt } : {}),
+    ...(completedAt ? { completedAt } : {}),
+  };
+}
+
+export async function createTodoItemAction(
+  celebrationId: string,
+  _prevState: TodoItemFormState,
+  formData: FormData
+): Promise<TodoItemFormState> {
+  const t = await getTranslations("celebrations.errors");
+  const tTodos = await getTranslations("celebrations.todos.errors");
+
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration) return { error: t("notFound") };
+
+  const access = await assertTabAccess(celebration);
+  if ("error" in access) return { error: access.error };
+
+  const parsed = readTodoItemForm(formData);
+  if ("error" in parsed) return { error: tTodos("titleRequired") };
+
+  const newItem = await addTodoItem(celebrationId, parsed);
+
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: "success",
+    category: "Celebrations",
+    message: `Added todo "${newItem.title}" to "${celebration.title}"`,
+    dataTo: newItem,
+  });
+
+  revalidateTodos(celebrationId);
+  return { done: true };
+}
+
+export async function updateTodoItemAction(
+  celebrationId: string,
+  itemId: string,
+  _prevState: TodoItemFormState,
+  formData: FormData
+): Promise<TodoItemFormState> {
+  const t = await getTranslations("celebrations.errors");
+  const tTodos = await getTranslations("celebrations.todos.errors");
+
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration) return { error: t("notFound") };
+
+  const access = await assertTabAccess(celebration);
+  if ("error" in access) return { error: access.error };
+
+  const existing = celebration.todos?.find((item) => item.id === itemId);
+  if (!existing) return { error: t("notFound") };
+
+  const parsed = readTodoItemForm(formData, existing);
+  if ("error" in parsed) return { error: tTodos("titleRequired") };
+
+  await updateTodoItem(celebrationId, itemId, parsed);
+
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: "info",
+    category: "Celebrations",
+    message: `Updated todo "${parsed.title}" on "${celebration.title}"`,
+    dataFrom: existing,
+    dataTo: { id: itemId, ...parsed },
+  });
+
+  revalidateTodos(celebrationId);
+  return { done: true };
+}
+
+// The table's quick checkbox: completes (stamping now) or reopens one todo.
+export async function setTodoCompletedAction(
+  celebrationId: string,
+  itemId: string,
+  completed: boolean
+): Promise<void> {
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration) return;
+
+  const access = await assertTabAccess(celebration);
+  if ("error" in access) return;
+
+  const existing = celebration.todos?.find((item) => item.id === itemId);
+  if (!existing) return;
+
+  const { title, description, scheduleAt } = existing;
+  const rest: Omit<TodoItem, "id" | "completedAt"> = {
+    title,
+    ...(description ? { description } : {}),
+    ...(scheduleAt ? { scheduleAt } : {}),
+  };
+  const next: Omit<TodoItem, "id"> = completed
+    ? { ...rest, completedAt: existing.completedAt ?? new Date() }
+    : rest;
+  await updateTodoItem(celebrationId, itemId, next);
+
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: "info",
+    category: "Celebrations",
+    message: `${completed ? "Completed" : "Reopened"} todo "${existing.title}" on "${celebration.title}"`,
+    dataFrom: existing,
+    dataTo: { id: itemId, ...next },
+  });
+
+  revalidateTodos(celebrationId);
+}
+
+export async function deleteTodoItemAction(celebrationId: string, itemId: string): Promise<void> {
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration) return;
+
+  const access = await assertTabAccess(celebration);
+  if ("error" in access) return;
+
+  const existing = celebration.todos?.find((item) => item.id === itemId);
+  if (!existing) return;
+
+  await deleteTodoItem(celebrationId, itemId);
+
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: "warning",
+    category: "Celebrations",
+    message: `Deleted todo "${existing.title}" from "${celebration.title}"`,
+    dataFrom: existing,
+  });
+
+  revalidateTodos(celebrationId);
 }
 
 export interface GuestItemFormState {
