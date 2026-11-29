@@ -12,6 +12,16 @@ export type CelebrationType = "Marriage" | "Christening";
 export type ChildGender = "Boy" | "Girl";
 export const CHILD_GENDERS: ChildGender[] = ["Boy", "Girl"];
 
+// Who the celebration is about, for headers, link previews and the
+// invitation message's {couple}: the couple's first names for a wedding, the
+// child's name for a Christening (the parents' names until it's set).
+export function celebrationDisplayName(
+  celebration: Pick<Celebration, "type" | "husband" | "wife" | "childName">
+): string {
+  if (celebration.type === "Christening" && celebration.childName) return celebration.childName;
+  return `${celebration.husband.firstName} & ${celebration.wife.firstName}`;
+}
+
 // Guest-facing free text that can be translated into any of the app's
 // locales (see i18n/routing.ts) — only present languages are stored, so a
 // field with just `{ el: "..." }` simply hasn't been translated yet. `el`
@@ -225,10 +235,15 @@ export interface Celebration {
   husband: Spouse;
   wife: Spouse;
   childGender?: ChildGender;
+  // Christening only: the baby's name, shown on the public site instead of
+  // the parents' names (celebrationDisplayName()).
+  childName?: string;
   celebrationDate?: Date;
   headline?: LocalizedText;
   quote?: LocalizedText;
   countdownParagraph?: LocalizedText;
+  // Christening only: free text about the godparent(s), translatable.
+  godparentInfo?: LocalizedText;
   heroBackgroundFilename?: string;
   invitationFilename?: string;
   activeLanguages?: AppLocale[];
@@ -313,10 +328,12 @@ export interface CelebrationInput {
 export interface CelebrationInfoInput {
   title: string;
   childGender?: ChildGender; // only kept on a Christening
+  childName?: string; // only kept on a Christening
   celebrationDate?: Date;
   headline?: LocalizedText;
   quote?: LocalizedText;
   countdownParagraph?: LocalizedText;
+  godparentInfo?: LocalizedText; // only kept on a Christening
   activeLanguages: AppLocale[];
   maxGuestsPerInvitation?: number;
   showMaxGuests: boolean;
@@ -416,12 +433,14 @@ export async function updateCelebrationInfo(
     isConfirmationRequiredOnLiveEvents: input.isConfirmationRequiredOnLiveEvents,
   };
   const unset: Partial<Record<
-    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation" | "childGender",
+    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation" | "childGender" | "childName" | "godparentInfo",
     ""
   >> = {};
 
   if (input.childGender !== undefined) set.childGender = input.childGender;
   else unset.childGender = "";
+  if (input.childName !== undefined) set.childName = input.childName;
+  else unset.childName = "";
 
   if (input.celebrationDate !== undefined) set.celebrationDate = input.celebrationDate;
   else unset.celebrationDate = "";
@@ -434,6 +453,8 @@ export async function updateCelebrationInfo(
 
   if (input.countdownParagraph) set.countdownParagraph = input.countdownParagraph;
   else unset.countdownParagraph = "";
+  if (input.godparentInfo) set.godparentInfo = input.godparentInfo;
+  else unset.godparentInfo = "";
 
   if (input.maxGuestsPerInvitation !== undefined) set.maxGuestsPerInvitation = input.maxGuestsPerInvitation;
   else unset.maxGuestsPerInvitation = "";

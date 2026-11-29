@@ -10,10 +10,12 @@ import type { AppLocale } from "@/i18n/routing";
 export interface CelebrationInfoValues {
   title: string;
   childGender?: ChildGender;
+  childName?: string;
   celebrationDate?: string;
   headline?: LocalizedText;
   quote?: LocalizedText;
   countdownParagraph?: LocalizedText;
+  godparentInfo?: LocalizedText;
   activeLanguages: AppLocale[];
   maxGuestsPerInvitation?: number;
   showMaxGuests: boolean;
@@ -86,13 +88,24 @@ export default function CelebrationInfoForm({
 
       {/* Christening only: the guest site's palette (CLAUDE.md "Christening themes"). */}
       {celebrationType === "Christening" && (
-        <Field label={tInfo("childGender")} hint={tInfo("childGenderHint")}>
-          <select name="childGender" defaultValue={initialValues.childGender ?? ""} className="input">
-            <option value="">{tInfo("childGenderNone")}</option>
-            <option value="Boy">{tInfo("childGenderBoy")}</option>
-            <option value="Girl">{tInfo("childGenderGirl")}</option>
-          </select>
-        </Field>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field label={tInfo("childName")} hint={tInfo("childNameHint")}>
+            <input
+              name="childName"
+              maxLength={80}
+              defaultValue={initialValues.childName ?? ""}
+              placeholder={tInfo("childNamePlaceholder")}
+              className="input"
+            />
+          </Field>
+          <Field label={tInfo("childGender")} hint={tInfo("childGenderHint")}>
+            <select name="childGender" defaultValue={initialValues.childGender ?? ""} className="input">
+              <option value="">{tInfo("childGenderNone")}</option>
+              <option value="Boy">{tInfo("childGenderBoy")}</option>
+              <option value="Girl">{tInfo("childGenderGirl")}</option>
+            </select>
+          </Field>
+        </div>
       )}
 
       <fieldset className="rounded-lg border border-border p-4">
@@ -159,6 +172,19 @@ export default function CelebrationInfoForm({
         defaultValue={initialValues.countdownParagraph}
         activeLanguages={activeLanguages}
       />
+
+      {/* Christening only: shown on the site's invitation page. */}
+      {celebrationType === "Christening" && (
+        <LocalizedField
+          name="godparentInfo"
+          label={tInfo("godparentInfo")}
+          hint={tInfo("godparentInfoHint")}
+          multiline
+          rows={4}
+          defaultValue={initialValues.godparentInfo}
+          activeLanguages={activeLanguages}
+        />
+      )}
 
       <Field label={tInfo("heroBackground")} hint={tInfo("heroBackgroundHint")}>
         {heroBackgroundUrl && (

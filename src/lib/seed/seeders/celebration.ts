@@ -77,6 +77,9 @@ async function createSeededCelebration(
       // Same default as a new celebration; the seeded photos have no status,
       // so they count as already published.
       isConfirmationRequiredOnLiveEvents: true,
+      childName: seed.type === "Christening" ? info.childName : undefined,
+      childGender: seed.type === "Christening" ? info.childGender : undefined,
+      godparentInfo: seed.type === "Christening" ? info.godparentInfo : undefined,
       celebrationDate: info.celebrationDate,
       headline: info.headline,
       quote: info.quote,

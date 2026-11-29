@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { NextResponse, type NextRequest } from "next/server";
-import { getCelebrationById, getCelebrationByGuid, type Celebration } from "@/lib/celebrations";
+import { celebrationDisplayName, getCelebrationById, getCelebrationByGuid, type Celebration } from "@/lib/celebrations";
 import { findActiveCelebrationIdByHost } from "@/lib/subdomainReservations";
 import { domainForType, parseCelebrationHost } from "@/lib/siteDomains";
 import {
@@ -136,9 +136,10 @@ function injectPreviewTags(html: string, celebration: Celebration, request: Next
   const origin = `${proto}://${host}`;
   const base = `${origin}/api/public/celebration/${celebration.guid}`;
 
+  // The couple, or the child of a Christening (its title until the name is set).
   const title =
-    celebration.type === "Marriage"
-      ? `${celebration.husband.firstName} & ${celebration.wife.firstName}`
+    celebration.type === "Marriage" || celebration.childName
+      ? celebrationDisplayName(celebration)
       : celebration.title;
   const date = celebration.celebrationDate
     ? new Intl.DateTimeFormat("el-GR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(

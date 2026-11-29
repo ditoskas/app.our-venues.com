@@ -193,6 +193,7 @@ export async function updateCelebrationInfoAction(
     headline: readLocalizedText(formData, "headline"),
     quote: readLocalizedText(formData, "quote"),
     countdownParagraph: readLocalizedText(formData, "countdownParagraph"),
+    godparentInfo: before.type === "Christening" ? readLocalizedText(formData, "godparentInfo") : undefined,
     activeLanguages: readActiveLanguages(formData),
     maxGuestsPerInvitation: parseOptionalNumber(formData.get("maxGuestsPerInvitation")),
     showMaxGuests: formData.get("showMaxGuests") === "on",
@@ -203,6 +204,8 @@ export async function updateCelebrationInfoAction(
     isConfirmationRequiredOnLiveEvents: formData.get("isConfirmationRequiredOnLiveEvents") === "on",
     // Only a Christening has a child; anything else clears it.
     childGender: before.type === "Christening" ? readChildGender(formData) : undefined,
+    childName:
+      before.type === "Christening" ? String(formData.get("childName") ?? "").trim().slice(0, 80) || undefined : undefined,
   };
 
   // Both images are checked against the celebration's own cap and the
@@ -269,6 +272,7 @@ export async function updateCelebrationInfoAction(
       headline: before.headline,
       quote: before.quote,
       countdownParagraph: before.countdownParagraph,
+      godparentInfo: before.godparentInfo,
       activeLanguages: before.activeLanguages ?? ["el"],
       maxGuestsPerInvitation: before.maxGuestsPerInvitation,
       showMaxGuests: before.showMaxGuests ?? false,
@@ -278,6 +282,7 @@ export async function updateCelebrationInfoAction(
       isSitePublic: before.isSitePublic ?? false,
       isConfirmationRequiredOnLiveEvents: isLiveEventConfirmationRequired(before),
       childGender: before.childGender,
+      childName: before.childName,
     }),
     dataTo: toLoggable(input),
   });
