@@ -225,6 +225,11 @@ export interface Celebration {
   // Secret for the staff check-in link (…/checkin?key=…), generated from the
   // Events tab; unset = only logged-in users can open check-in.
   checkinKey?: string;
+  // This celebration's own upload cap, in MB, set by Root/the owning
+  // Professional (never a Couple). Unset = no own cap: it just shares the
+  // professional's total. Either way its files also count toward that
+  // total, which is enforced separately (lib/uploads.ts assertStorageQuota).
+  storageQuotaMB?: number;
   createdAt: Date;
 }
 
@@ -234,6 +239,7 @@ export interface CelebrationInput {
   professionalId: string;
   husband: Spouse;
   wife: Spouse;
+  storageQuotaMB?: number;
 }
 
 // Fields edited from the View page's "Celebration Info" tab — kept separate
@@ -290,8 +296,10 @@ export async function getCelebrationByGuid(guid: string): Promise<Celebration | 
 }
 
 export async function createCelebration(input: CelebrationInput): Promise<Celebration> {
+  const { storageQuotaMB, ...rest } = input;
   const doc: Omit<Celebration, "_id"> = {
-    ...input,
+    ...rest,
+    ...(storageQuotaMB !== undefined ? { storageQuotaMB } : {}),
     guid: randomUUID(),
     activeLanguages: DEFAULT_ACTIVE_LANGUAGES,
     createdAt: new Date(),
@@ -301,9 +309,17 @@ export async function createCelebration(input: CelebrationInput): Promise<Celebr
   return { ...doc, _id: result.insertedId } as Celebration;
 }
 
+// An empty quota removes the field (back to sharing the professional's
+// total) rather than storing null.
 export async function updateCelebration(id: string, input: CelebrationInput): Promise<void> {
+  const { storageQuotaMB, ...rest } = input;
   const col = await celebrationsCollection();
-  await col.updateOne({ _id: new ObjectId(id) }, { $set: input });
+  await col.updateOne(
+    { _id: new ObjectId(id) },
+    storageQuotaMB !== undefined
+      ? { $set: { ...rest, storageQuotaMB } }
+      : { $set: rest, $unset: { storageQuotaMB: "" } }
+  );
 }
 
 // Fields edited from the View page's "Couple Info" tab — husband/wife only,

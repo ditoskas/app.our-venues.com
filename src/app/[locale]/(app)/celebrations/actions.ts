@@ -15,6 +15,8 @@ import {
   type CelebrationType,
 } from "@/lib/celebrations";
 import { deleteCelebrationUploads } from "@/lib/uploads";
+import { getProfessionalById } from "@/lib/professionals";
+import { storageQuotaMB as professionalQuotaMB } from "@/lib/plans";
 import { logAction } from "@/lib/logActions";
 import { getCurrentUser, getCurrentUserId } from "@/lib/auth";
 import type { User } from "@/lib/users";
@@ -86,6 +88,32 @@ function readCelebrationForm(
   return { title, type: type as CelebrationType, husband, wife };
 }
 
+// The celebration's own storage cap (MB). Only Root/the Professional set it:
+// a Couple's save always keeps the existing value, whatever was submitted.
+// Empty = no own cap (shares the professional's total). A cap above the
+// professional's total could never be reached, so it's rejected.
+async function resolveStorageQuota(
+  user: User,
+  formData: FormData,
+  professionalId: string,
+  existing?: Celebration
+): Promise<{ error: string } | { storageQuotaMB?: number }> {
+  if (user.role === "Couple") return { storageQuotaMB: existing?.storageQuotaMB };
+
+  const raw = String(formData.get("storageQuotaMB") ?? "").trim();
+  if (!raw) return { storageQuotaMB: undefined };
+
+  const t = await getTranslations("celebrations.errors");
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) return { error: t("storageQuotaInvalid") };
+
+  const professional = await getProfessionalById(professionalId);
+  const totalMB = professional ? professionalQuotaMB(professional) : 0;
+  if (value > totalMB) return { error: t("storageQuotaTooLarge", { quota: `${totalMB} MB` }) };
+
+  return { storageQuotaMB: value };
+}
+
 function spouseLogins(
   formData: FormData,
   parsed: Pick<CelebrationInput, "husband" | "wife">
@@ -116,13 +144,20 @@ export async function createCelebrationAction(
   const professional = resolveProfessionalId(access.user, formData);
   if ("error" in professional) return { error: t(professional.error) };
 
+  const quota = await resolveStorageQuota(access.user, formData, professional.professionalId);
+  if ("error" in quota) return { error: quota.error };
+
   const logins = spouseLogins(formData, parsed);
   const loginError = await validateSpouseLogins(logins);
   if (loginError) return { error: loginError };
 
   let celebration;
   try {
-    celebration = await createCelebration({ ...parsed, professionalId: professional.professionalId });
+    celebration = await createCelebration({
+      ...parsed,
+      professionalId: professional.professionalId,
+      storageQuotaMB: quota.storageQuotaMB,
+    });
   } catch {
     return { error: t("createFailed") };
   }
@@ -163,6 +198,9 @@ export async function updateCelebrationAction(
   const professional = resolveProfessionalId(access.user, formData, before);
   if ("error" in professional) return { error: t(professional.error) };
 
+  const quota = await resolveStorageQuota(access.user, formData, professional.professionalId, before);
+  if ("error" in quota) return { error: quota.error };
+
   const logins = spouseLogins(formData, parsed);
   const loginError = await validateSpouseLogins(logins);
   if (loginError) return { error: loginError };
@@ -178,7 +216,11 @@ export async function updateCelebrationAction(
   if (!follow.ok) return { error: t("subdomainClash", { label: follow.label }) };
 
   try {
-    await updateCelebration(id, { ...parsed, professionalId: professional.professionalId });
+    await updateCelebration(id, {
+      ...parsed,
+      professionalId: professional.professionalId,
+      storageQuotaMB: quota.storageQuotaMB,
+    });
   } catch {
     await followCelebrationChange(id, before.title, before, actorId); // move it back
     return { error: t("updateFailed") };
@@ -190,7 +232,11 @@ export async function updateCelebrationAction(
     category: "Celebrations",
     message: `Updated celebration "${before.title}"`,
     dataFrom: toLoggable(before),
-    dataTo: { ...parsed, professionalId: professional.professionalId },
+    dataTo: {
+      ...parsed,
+      professionalId: professional.professionalId,
+      storageQuotaMB: quota.storageQuotaMB,
+    },
   });
 
   for (const login of logins) {

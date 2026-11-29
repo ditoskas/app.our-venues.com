@@ -1315,6 +1315,32 @@ it or just start real from day one.
     Updating a professional saves the fields first (so an upgrade + upload
     in one submit works) and on a quota rejection still logs/syncs, then
     returns the error instead of redirecting.
+  - **Per-celebration cap, on top of the professional total** —
+    `Celebration.storageQuotaMB` (whole MB, optional). Set by Root/the
+    owning Professional in the celebration create/edit dialog (hidden for
+    a Couple, and a Couple's save always keeps the existing value —
+    `resolveStorageQuota()` in `celebrations/actions.ts`); empty = no own
+    cap ($unset), the celebration just shares the professional's total. A
+    cap above the professional's total is rejected (it could never be
+    reached). Caps are **not** an allocation: they may add up to more than
+    the total (e.g. 100 MB total, ten celebrations at 20 MB each) — real
+    usage is what's capped. Every celebration file (`saveFixedName`/
+    `saveRandomName` and the Celebration Info pre-check pass
+    `celebrationId` to `assertStorageQuota()`) must fit **both** limits:
+    the celebration's own usage (its `.../celebrations/<cid>/` prefix) vs
+    its cap first, then the professional's whole prefix vs their total.
+    Logos pass no `celebrationId`, so only the total applies.
+    `StorageQuotaExceededError.scope` (`"celebration"`/`"professional"`)
+    picks the message (`common.celebrationStorageQuotaExceeded` vs
+    `common.storageQuotaExceeded`). Setting a cap below current usage is
+    allowed — it just blocks further uploads until files are removed.
+  - **Celebrations list "Storage" column** (Root/Professional, not
+    Couple): `getStorageBreakdown(pid)` — one bucket listing per distinct
+    professional, split per celebration id from the key. The bar is
+    used / own cap, or used / professional total marked "(shared)" when
+    there's no cap; red at 90%+. When the professional's remaining space is
+    smaller than what's left under the cap, an amber note shows the real
+    space left (`celebrations.storage.professionalLeft`).
   - No locking: two concurrent uploads can both pass the check. Fine at
     this scale; revisit if it ever matters.
 - Logos are served via `GET /api/professionals/[id]/logo`

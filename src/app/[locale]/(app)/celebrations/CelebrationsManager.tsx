@@ -12,12 +12,23 @@ import DeleteCelebrationButton from "./DeleteCelebrationButton";
 import { createCelebrationAction, updateCelebrationAction, deleteCelebrationAction } from "./actions";
 import type { Role } from "@/lib/users";
 import type { CelebrationType } from "@/lib/celebrations";
+import { formatMB } from "@/lib/plans";
 
 export interface SerializedSpouse {
   firstName: string;
   lastName: string;
   email?: string;
   mobile?: string;
+}
+
+// Storage figures for the list's Storage column (Root/Professional only).
+// `quotaBytes` is the celebration's own cap (unset = shares the
+// professional's total); the professional figures are its owner's totals.
+export interface CelebrationStorage {
+  usedBytes: number;
+  quotaBytes?: number;
+  professionalUsedBytes: number;
+  professionalQuotaBytes: number;
 }
 
 export interface SerializedCelebration {
@@ -28,6 +39,9 @@ export interface SerializedCelebration {
   professionalId: string;
   husband: SerializedSpouse;
   wife: SerializedSpouse;
+  storageQuotaMB?: number;
+  // Missing when the bucket couldn't be read (or for a Couple).
+  storage?: CelebrationStorage;
 }
 
 type DialogState =
@@ -120,6 +134,7 @@ export default function CelebrationsManager({
               {role === "Root" && (
                 <th className="px-4 py-3">{t("table.professional")}</th>
               )}
+              {role !== "Couple" && <th className="px-4 py-3">{t("table.storage")}</th>}
               <th className="px-4 py-3 text-right">{tCommon("actions")}</th>
             </tr>
           </thead>
@@ -140,6 +155,11 @@ export default function CelebrationsManager({
                 {role === "Root" && (
                   <td className="px-4 py-3 text-muted">
                     {professionalName(c.professionalId)}
+                  </td>
+                )}
+                {role !== "Couple" && (
+                  <td className="px-4 py-3">
+                    <StorageCell storage={c.storage} />
                   </td>
                 )}
                 <td className="px-4 py-3">
@@ -210,6 +230,38 @@ export default function CelebrationsManager({
           />
         )}
       </FormDialog>
+    </div>
+  );
+}
+
+// Bar = this celebration's usage against its own cap, or against the
+// professional's total when it has none ("shared"). Because both limits
+// apply, a cap can be unreachable when the professional's total is nearly
+// full: the note shows the real space left in that case.
+function StorageCell({ storage }: { storage?: CelebrationStorage }) {
+  const t = useTranslations("celebrations.storage");
+  if (!storage) return <span className="text-xs text-muted">—</span>;
+
+  const { usedBytes, quotaBytes, professionalUsedBytes, professionalQuotaBytes } = storage;
+  const limit = quotaBytes ?? professionalQuotaBytes;
+  const ratio = limit > 0 ? Math.min(usedBytes / limit, 1) : usedBytes ? 1 : 0;
+  const barColor = ratio >= 0.9 ? "bg-red-500" : "bg-accent";
+  const professionalFree = Math.max(professionalQuotaBytes - professionalUsedBytes, 0);
+  const cappedByProfessional =
+    quotaBytes !== undefined && usedBytes < quotaBytes && usedBytes + professionalFree < quotaBytes;
+
+  return (
+    <div className="flex min-w-36 flex-col gap-1 text-xs">
+      <span className="text-muted">
+        {formatMB(usedBytes)} / {formatMB(limit)}
+        {quotaBytes === undefined && <span className="ml-1 italic">({t("shared")})</span>}
+      </span>
+      <span className="h-1.5 w-full overflow-hidden rounded bg-accent-soft/30">
+        <span className={`block h-full ${barColor}`} style={{ width: `${ratio * 100}%` }} />
+      </span>
+      {cappedByProfessional && (
+        <span className="text-amber-700">{t("professionalLeft", { free: formatMB(professionalFree) })}</span>
+      )}
     </div>
   );
 }

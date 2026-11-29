@@ -3,12 +3,16 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { deleteObjects, deletePrefix, getObject, listObjects, putObject } from "./s3";
 import { BYTES_PER_MB, getProfessionalById, storageQuotaMB } from "./professionals";
+import { getCelebrationById } from "./celebrations";
 
 // Every uploaded file lives in the S3 bucket (see lib/s3.ts), keyed under
 // `professionals/<professionalId>/...` — the same layout the old UPLOADS_DIR
 // folder tree used. Only the filename is stored on the Mongo document; the
 // key prefix carries the rest. Everything under one professional's prefix
-// counts toward that professional's storage quota.
+// counts toward that professional's storage quota; a celebration can also
+// have its own cap (Celebration.storageQuotaMB) on top. Both are enforced,
+// so a celebration never exceeds its cap AND the professional's real total
+// never exceeds theirs, however the per-celebration caps add up.
 
 const EXT_BY_MIME: Record<string, string> = {
   "image/png": ".png",
@@ -59,11 +63,16 @@ function extensionFor(file: File): string {
 // Storage quota
 // ---------------------------------------------------------------------------
 
+// `scope` says which limit was hit: the professional's total, or the
+// celebration's own cap (the numbers are then the celebration's).
+export type StorageQuotaScope = "professional" | "celebration";
+
 export class StorageQuotaExceededError extends Error {
   constructor(
     public readonly usedBytes: number,
     public readonly quotaBytes: number,
-    public readonly incomingBytes: number
+    public readonly incomingBytes: number,
+    public readonly scope: StorageQuotaScope = "professional"
   ) {
     super(
       `Storage quota exceeded: ${usedBytes} used + ${incomingBytes} incoming > ${quotaBytes} allowed`
@@ -85,14 +94,22 @@ export interface PendingUpload {
   replacesPrefix?: string;
 }
 
-async function usedBytesFor(
+type StoredObject = { Key?: string; Size?: number };
+
+function sumSizes(objects: StoredObject[]): number {
+  return objects.reduce((sum, o) => sum + (o.Size ?? 0), 0);
+}
+
+async function professionalObjects(
   professionalId: string,
   excludePrefixes: string[] = []
-): Promise<number> {
+): Promise<StoredObject[]> {
   const objects = await listObjects(professionalPrefix(professionalId));
-  return objects
-    .filter((o) => !excludePrefixes.some((p) => o.Key?.startsWith(p)))
-    .reduce((sum, o) => sum + (o.Size ?? 0), 0);
+  return objects.filter((o) => !excludePrefixes.some((p) => o.Key?.startsWith(p)));
+}
+
+async function usedBytesFor(professionalId: string): Promise<number> {
+  return sumSizes(await professionalObjects(professionalId));
 }
 
 // Usage is computed from the bucket itself (sum of object sizes under the
@@ -107,22 +124,65 @@ export async function getStorageUsage(professionalId: string): Promise<StorageUs
   };
 }
 
+// One professional's usage, split per celebration, all from a single bucket
+// listing. `byCelebration` only has celebrations that actually have files.
+export interface StorageBreakdown extends StorageUsage {
+  byCelebration: Record<string, number>;
+}
+
+export async function getStorageBreakdown(professionalId: string): Promise<StorageBreakdown> {
+  const [professional, objects] = await Promise.all([
+    getProfessionalById(professionalId),
+    professionalObjects(professionalId),
+  ]);
+  const celebrationsPrefix = `${professionalPrefix(professionalId)}celebrations/`;
+  const byCelebration: Record<string, number> = {};
+  for (const o of objects) {
+    if (!o.Key?.startsWith(celebrationsPrefix)) continue;
+    const celebrationId = o.Key.slice(celebrationsPrefix.length).split("/")[0];
+    if (celebrationId) {
+      byCelebration[celebrationId] = (byCelebration[celebrationId] ?? 0) + (o.Size ?? 0);
+    }
+  }
+  return {
+    usedBytes: sumSizes(objects),
+    quotaBytes: (professional ? storageQuotaMB(professional) : 0) * BYTES_PER_MB,
+    byCelebration,
+  };
+}
+
 // Throws StorageQuotaExceededError if the uploads wouldn't fit. Called by
 // every save* function below; actions that save several files in one submit
 // (Celebration Info: hero background + invitation) also call it up front
 // with all of them, so nothing is written if the combined size doesn't fit.
+// With `celebrationId` (every celebration file), the celebration's own cap
+// is checked first, then the professional's total: both must fit.
 export async function assertStorageQuota(
   professionalId: string,
-  uploads: PendingUpload[]
+  uploads: PendingUpload[],
+  celebrationId?: string
 ): Promise<void> {
   const incomingBytes = uploads.reduce((sum, u) => sum + u.size, 0);
   if (incomingBytes === 0) return;
 
-  const professional = await getProfessionalById(professionalId);
-  const quotaBytes = professional ? storageQuotaMB(professional) * BYTES_PER_MB : 0;
   const replaced = uploads.map((u) => u.replacesPrefix).filter((p): p is string => !!p);
-  const usedBytes = await usedBytesFor(professionalId, replaced);
+  const [professional, celebration, objects] = await Promise.all([
+    getProfessionalById(professionalId),
+    celebrationId ? getCelebrationById(celebrationId) : Promise.resolve(null),
+    professionalObjects(professionalId, replaced),
+  ]);
 
+  if (celebrationId && celebration?.storageQuotaMB !== undefined) {
+    const prefix = celebrationPrefix(professionalId, celebrationId);
+    const usedBytes = sumSizes(objects.filter((o) => o.Key?.startsWith(prefix)));
+    const quotaBytes = celebration.storageQuotaMB * BYTES_PER_MB;
+    if (usedBytes + incomingBytes > quotaBytes) {
+      throw new StorageQuotaExceededError(usedBytes, quotaBytes, incomingBytes, "celebration");
+    }
+  }
+
+  const quotaBytes = professional ? storageQuotaMB(professional) * BYTES_PER_MB : 0;
+  const usedBytes = sumSizes(objects);
   if (usedBytes + incomingBytes > quotaBytes) {
     throw new StorageQuotaExceededError(usedBytes, quotaBytes, incomingBytes);
   }
@@ -169,10 +229,11 @@ async function saveFixedName(
   professionalId: string,
   dirPrefix: string,
   baseName: string,
-  file: File
+  file: File,
+  celebrationId?: string
 ): Promise<string> {
   const replacesPrefix = `${dirPrefix}${baseName}.`;
-  await assertStorageQuota(professionalId, [{ size: file.size, replacesPrefix }]);
+  await assertStorageQuota(professionalId, [{ size: file.size, replacesPrefix }], celebrationId);
 
   const filename = `${baseName}${extensionFor(file)}`;
   const key = `${dirPrefix}${filename}`;
@@ -187,16 +248,21 @@ async function saveFixedName(
 // multiple files coexist under the same prefix.
 async function saveRandomName(
   professionalId: string,
+  celebrationId: string,
   dirPrefix: string,
   file: File,
   replacesFilename?: string
 ): Promise<string> {
-  await assertStorageQuota(professionalId, [
-    {
-      size: file.size,
-      ...(replacesFilename ? { replacesPrefix: `${dirPrefix}${replacesFilename}` } : {}),
-    },
-  ]);
+  await assertStorageQuota(
+    professionalId,
+    [
+      {
+        size: file.size,
+        ...(replacesFilename ? { replacesPrefix: `${dirPrefix}${replacesFilename}` } : {}),
+      },
+    ],
+    celebrationId
+  );
 
   const filename = `${randomUUID()}${extensionFor(file)}`;
   await putObject(`${dirPrefix}${filename}`, Buffer.from(await file.arrayBuffer()), file.type || undefined);
@@ -256,6 +322,7 @@ export async function saveTimelineImage(
 ): Promise<string> {
   return saveRandomName(
     professionalId,
+    celebrationId,
     celebrationTimelinePrefix(professionalId, celebrationId),
     file,
     replacesFilename
@@ -304,7 +371,8 @@ export async function saveCelebrationHeroBackground(
     professionalId,
     celebrationImagesPrefix(professionalId, celebrationId),
     "hero-background",
-    file
+    file,
+    celebrationId
   );
 }
 
@@ -317,7 +385,8 @@ export async function saveCelebrationInvitation(
     professionalId,
     celebrationImagesPrefix(professionalId, celebrationId),
     "invitation",
-    file
+    file,
+    celebrationId
   );
 }
 
@@ -370,6 +439,7 @@ export async function saveLiveEventImage(
 ): Promise<string> {
   return saveRandomName(
     professionalId,
+    celebrationId,
     celebrationLiveEventsPrefix(professionalId, celebrationId),
     file
   );

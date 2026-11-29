@@ -10,7 +10,9 @@ export { formatMB };
 export async function storageQuotaErrorMessage(err: unknown): Promise<string | null> {
   if (!(err instanceof StorageQuotaExceededError)) return null;
   const t = await getTranslations("common");
-  return t("storageQuotaExceeded", {
+  const key =
+    err.scope === "celebration" ? "celebrationStorageQuotaExceeded" : "storageQuotaExceeded";
+  return t(key, {
     used: formatMB(err.usedBytes),
     quota: formatMB(err.quotaBytes),
     incoming: formatMB(err.incomingBytes),

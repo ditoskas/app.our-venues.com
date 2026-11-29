@@ -3,7 +3,8 @@
   "common": {
     "close": "Close",
     "actions": "Actions",
-    "storageQuotaExceeded": "Not enough storage space: {used} of {quota} used, this upload needs {incoming}. Remove some images or ask for a larger quota."
+    "storageQuotaExceeded": "Not enough storage space: {used} of {quota} used, this upload needs {incoming}. Remove some images or ask for a larger quota.",
+    "celebrationStorageQuotaExceeded": "Not enough storage space for this celebration: {used} of its {quota} used, this upload needs {incoming}. Remove some images or raise the celebration's quota."
   },
   "nav": {
     "users": "Users",
@@ -289,7 +290,8 @@
       "type": "Type",
       "husband": "Husband",
       "wife": "Wife",
-      "professional": "Professional"
+      "professional": "Professional",
+      "storage": "Storage"
     },
     "types": {
       "Marriage": "Marriage",
@@ -502,6 +504,10 @@
         "saving": "Saving…"
       }
     },
+    "storage": {
+      "shared": "shared",
+      "professionalLeft": "Only {free} left in the professional's total"
+    },
     "todos": {
       "add": "Add todo",
       "newTitle": "New todo",
@@ -563,7 +569,10 @@
       "saveSubmit": "Save changes",
       "saving": "Saving…",
       "loginPassword": "Login password",
-      "loginPasswordHint": "Needed only to create a login for this email (at least {min} characters). Doesn't change an existing login."
+      "loginPasswordHint": "Needed only to create a login for this email (at least {min} characters). Doesn't change an existing login.",
+      "storageQuota": "Storage quota (MB)",
+      "storageQuotaPlaceholder": "No own limit",
+      "storageQuotaHint": "Max space this celebration's images can use. Leave empty to share the professional's total. Uploads always count toward that total too."
     },
     "errors": {
       "required": "Title, type, professional, and both spouses' first/last name are required.",
@@ -572,7 +581,9 @@
       "updateFailed": "Could not update the celebration.",
       "notFound": "Celebration not found.",
       "forbidden": "You don't have access to this page.",
-      "subdomainClash": "This change clashes with another celebration's reservation of the subdomain \"{label}\". Change the subdomain first."
+      "subdomainClash": "This change clashes with another celebration's reservation of the subdomain \"{label}\". Change the subdomain first.",
+      "storageQuotaInvalid": "Storage quota must be a whole number of MB (at least 1).",
+      "storageQuotaTooLarge": "A celebration's storage quota can't exceed the professional's total ({quota})."
     },
     "domain": {
       "permanentTitle": "Permanent link",
