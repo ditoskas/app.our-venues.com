@@ -63,6 +63,8 @@ export async function GET(
   return NextResponse.json({
     guid: celebration.guid,
     type: celebration.type,
+    // Christening palette (boy / girl); null for a Marriage or when unset.
+    childGender: celebration.type === "Christening" ? (celebration.childGender ?? null) : null,
     // Which locales this celebration's translatable fields (headline/quote/
     // countdownParagraph, story, timeline/events title+description) are
     // actually being maintained in — the admin's "Active Languages"

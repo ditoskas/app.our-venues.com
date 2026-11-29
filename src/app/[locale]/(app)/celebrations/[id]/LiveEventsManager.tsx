@@ -2,7 +2,9 @@
 
 import { useTranslations, useFormatter } from "next-intl";
 import DeleteLiveEventItemButton from "./DeleteLiveEventItemButton";
-import { deleteLiveEventItemAction } from "./actions";
+import LiveEventModerationButtons, { LiveEventRestoreButton } from "./LiveEventModerationButtons";
+import { deleteLiveEventItemAction, moderateLiveEventItemAction } from "./actions";
+import type { LiveEventStatus } from "@/lib/celebrations";
 
 export interface SerializedLiveEventItem {
   id: string;
@@ -12,78 +14,176 @@ export interface SerializedLiveEventItem {
   uploadedAt: string;
   title: string;
   description?: string;
+  status: LiveEventStatus;
+  publishedAt?: string;
 }
 
-// Delete-only — see LiveEventItem in lib/celebrations.ts. No "Add" button,
-// no FormDialog/create-edit form like the other tabs' Managers: this tab
-// only ever removes rows, never creates or edits them from the admin.
+// Guest photos, moderated here (CLAUDE.md "Live photo moderation"): pending
+// ones first (publish / deny), then the published feed (newest publish
+// first), then denied ones (restore / delete). No create/edit — guests post
+// from the public site.
 export default function LiveEventsManager({
   celebrationId,
   items,
+  requiresApproval,
 }: {
   celebrationId: string;
   items: SerializedLiveEventItem[];
+  requiresApproval: boolean;
+}) {
+  const t = useTranslations("celebrations.liveEvents");
+
+  const byTimeDesc = (key: (i: SerializedLiveEventItem) => string) => (a: SerializedLiveEventItem, b: SerializedLiveEventItem) =>
+    key(b).localeCompare(key(a));
+  const pending = items.filter((i) => i.status === "pending").sort(byTimeDesc((i) => i.uploadedAt));
+  const published = items
+    .filter((i) => i.status === "published")
+    .sort(byTimeDesc((i) => i.publishedAt ?? i.uploadedAt));
+  const denied = items.filter((i) => i.status === "denied").sort(byTimeDesc((i) => i.uploadedAt));
+
+  const moderate = (itemId: string, status: "published" | "denied") =>
+    moderateLiveEventItemAction.bind(null, celebrationId, itemId, status);
+
+  if (items.length === 0) {
+    return (
+      <div>
+        <ApprovalNote requiresApproval={requiresApproval} />
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface px-8 py-16 text-center">
+          <p className="text-sm text-muted">{t("empty")}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      <ApprovalNote requiresApproval={requiresApproval} />
+
+      {pending.length > 0 && (
+        <Section title={t("sections.pending", { count: pending.length })} highlight>
+          <ItemsTable
+            celebrationId={celebrationId}
+            items={pending}
+            renderActions={(item) => (
+              <LiveEventModerationButtons
+                onPublish={moderate(item.id, "published")}
+                onDeny={moderate(item.id, "denied")}
+              />
+            )}
+          />
+        </Section>
+      )}
+
+      <Section title={t("sections.published", { count: published.length })}>
+        {published.length === 0 ? (
+          <p className="text-sm text-muted">{t("noPublished")}</p>
+        ) : (
+          <ItemsTable
+            celebrationId={celebrationId}
+            items={published}
+            renderActions={(item) => <LiveEventModerationButtons onDeny={moderate(item.id, "denied")} />}
+          />
+        )}
+      </Section>
+
+      {denied.length > 0 && (
+        <Section title={t("sections.denied", { count: denied.length })}>
+          <ItemsTable
+            celebrationId={celebrationId}
+            items={denied}
+            muted
+            renderActions={(item) => <LiveEventRestoreButton onRestore={moderate(item.id, "published")} />}
+          />
+        </Section>
+      )}
+    </div>
+  );
+}
+
+function ApprovalNote({ requiresApproval }: { requiresApproval: boolean }) {
+  const t = useTranslations("celebrations.liveEvents");
+  return (
+    <p className="mb-4 text-xs text-muted">
+      {requiresApproval ? t("approvalOn") : t("approvalOff")}
+    </p>
+  );
+}
+
+function Section({ title, highlight = false, children }: { title: string; highlight?: boolean; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className={`mb-3 text-sm font-medium tracking-wide uppercase ${highlight ? "text-amber-700" : "text-muted"}`}>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function ItemsTable({
+  celebrationId,
+  items,
+  renderActions,
+  muted = false,
+}: {
+  celebrationId: string;
+  items: SerializedLiveEventItem[];
+  renderActions: (item: SerializedLiveEventItem) => React.ReactNode;
+  muted?: boolean;
 }) {
   const t = useTranslations("celebrations.liveEvents");
   const tCommon = useTranslations("common");
   const format = useFormatter();
 
   return (
-    <div>
-      {items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface px-8 py-16 text-center">
-          <p className="text-sm text-muted">{t("empty")}</p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[880px] text-sm">
-            <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
-              <tr>
-                <th className="px-4 py-3">{t("table.image")}</th>
-                <th className="px-4 py-3">{t("table.location")}</th>
-                <th className="px-4 py-3">{t("table.uploadedBy")}</th>
-                <th className="px-4 py-3">{t("table.uploadedDate")}</th>
-                <th className="px-4 py-3">{t("table.title")}</th>
-                <th className="px-4 py-3">{t("table.description")}</th>
-                <th className="px-4 py-3 text-right">{tCommon("actions")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {items.map((item) => (
-                <tr key={item.id} className="odd:bg-surface even:bg-accent-soft/15">
-                  <td className="px-4 py-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/api/celebrations/${celebrationId}/live-events/${item.id}/image`}
-                      alt=""
-                      className="h-10 w-10 rounded border border-border object-cover"
-                    />
-                  </td>
-                  <td className="px-4 py-3 text-muted">{item.locationLabel}</td>
-                  <td className="px-4 py-3 text-muted">{item.uploadedByName}</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-muted">
-                    {format.dateTime(new Date(item.uploadedAt), {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
-                  </td>
-                  <td className="px-4 py-3 text-foreground">{item.title}</td>
-                  <td className="max-w-xs truncate px-4 py-3 text-muted">
-                    {item.description}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end">
-                      <DeleteLiveEventItemButton
-                        action={deleteLiveEventItemAction.bind(null, celebrationId, item.id)}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+    <div className={`overflow-x-auto rounded-lg border border-border ${muted ? "opacity-70" : ""}`}>
+      <table className="w-full min-w-[880px] text-sm">
+        <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
+          <tr>
+            <th className="px-4 py-3">{t("table.image")}</th>
+            <th className="px-4 py-3">{t("table.location")}</th>
+            <th className="px-4 py-3">{t("table.uploadedBy")}</th>
+            <th className="px-4 py-3">{t("table.uploadedDate")}</th>
+            <th className="px-4 py-3">{t("table.title")}</th>
+            <th className="px-4 py-3">{t("table.description")}</th>
+            <th className="px-4 py-3 text-right">{tCommon("actions")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {items.map((item) => (
+            <tr key={item.id} className="odd:bg-surface even:bg-accent-soft/15">
+              <td className="px-4 py-3">
+                {/* Opens full size in a new tab — moderators need to see the photo. */}
+                <a
+                  href={`/api/celebrations/${celebrationId}/live-events/${item.id}/image`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/api/celebrations/${celebrationId}/live-events/${item.id}/image`}
+                    alt=""
+                    className="h-14 w-14 rounded border border-border object-cover"
+                  />
+                </a>
+              </td>
+              <td className="px-4 py-3 text-muted">{item.locationLabel}</td>
+              <td className="px-4 py-3 text-muted">{item.uploadedByName}</td>
+              <td className="px-4 py-3 whitespace-nowrap text-muted">
+                {format.dateTime(new Date(item.uploadedAt), { dateStyle: "medium", timeStyle: "short" })}
+              </td>
+              <td className="px-4 py-3 text-foreground">{item.title}</td>
+              <td className="max-w-xs truncate px-4 py-3 text-muted">{item.description}</td>
+              <td className="px-4 py-3">
+                <div className="flex items-center justify-end gap-3">
+                  {renderActions(item)}
+                  <DeleteLiveEventItemButton action={deleteLiveEventItemAction.bind(null, celebrationId, item.id)} />
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

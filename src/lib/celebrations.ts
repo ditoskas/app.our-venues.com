@@ -7,6 +7,11 @@ export const CELEBRATIONS_COLLECTION = "Celebrations";
 
 export type CelebrationType = "Marriage" | "Christening";
 
+// Christening only: picks the public site's palette (boy / girl; unset =
+// neutral christening palette). See CLAUDE.md "Christening themes".
+export type ChildGender = "Boy" | "Girl";
+export const CHILD_GENDERS: ChildGender[] = ["Boy", "Girl"];
+
 // Guest-facing free text that can be translated into any of the app's
 // locales (see i18n/routing.ts) — only present languages are stored, so a
 // field with just `{ el: "..." }` simply hasn't been translated yet. `el`
@@ -169,6 +174,13 @@ export const GUEST_INVITE_FIELDS = [
 // Events/Timeline copy (curated by the admin), title/description on a
 // live upload are free text as the uploader typed it, in whatever single
 // language they used.
+// Moderation of guest photos (CLAUDE.md "Live photo moderation"). "pending"
+// waits for the couple/professional to publish or deny it in the admin Live
+// Events tab; only "published" photos reach the public feed. "denied" is kept
+// (not deleted) so the admin can still restore or delete it. Items from
+// before moderation have no status and count as published.
+export type LiveEventStatus = "pending" | "published" | "denied";
+
 export interface LiveEventItem {
   id: string;
   eventId: string;
@@ -177,6 +189,20 @@ export interface LiveEventItem {
   uploadedAt: Date;
   title: string;
   description?: string;
+  status?: LiveEventStatus;
+  // When it became published (immediately, or when a moderator approved it).
+  publishedAt?: Date;
+}
+
+export function liveEventStatus(item: Pick<LiveEventItem, "status">): LiveEventStatus {
+  return item.status ?? "published";
+}
+
+// Default true: a celebration needs approval unless it opts out.
+export function isLiveEventConfirmationRequired(
+  celebration: Pick<Celebration, "isConfirmationRequiredOnLiveEvents">
+): boolean {
+  return celebration.isConfirmationRequiredOnLiveEvents ?? true;
 }
 
 // An internal to-do for the celebration's planning (Todo tab) — admin-only,
@@ -198,6 +224,7 @@ export interface Celebration {
   professionalId: string;
   husband: Spouse;
   wife: Spouse;
+  childGender?: ChildGender;
   celebrationDate?: Date;
   headline?: LocalizedText;
   quote?: LocalizedText;
@@ -211,6 +238,9 @@ export interface Celebration {
   showLive?: boolean;
   showReservation?: boolean;
   isSitePublic?: boolean;
+  // Guest Live photos start "pending" until approved (default true, see
+  // isLiveEventConfirmationRequired()).
+  isConfirmationRequiredOnLiveEvents?: boolean;
   storyTitle?: LocalizedText;
   storySubtitle?: LocalizedText;
   storyParagraph?: LocalizedText;
@@ -230,6 +260,9 @@ export interface Celebration {
   // professional's total. Either way its files also count toward that
   // total, which is enforced separately (lib/uploads.ts assertStorageQuota).
   storageQuotaMB?: number;
+  // What the professional charges for this celebration, in EUR (Root/the
+  // Professional set it; feeds the dashboard's income chart). Unset = 0.
+  price?: number;
   // Archiving (see CLAUDE.md "Archiving"). archiveRequestedAt is set by the
   // app when someone clicks Archive and locks the celebration from then on;
   // the worker (worker.app-our-venues.com) sets archivedAt + archiveKey +
@@ -271,6 +304,7 @@ export interface CelebrationInput {
   husband: Spouse;
   wife: Spouse;
   storageQuotaMB?: number;
+  price?: number;
 }
 
 // Fields edited from the View page's "Celebration Info" tab — kept separate
@@ -278,6 +312,7 @@ export interface CelebrationInput {
 // spouses) since they're saved independently and don't touch each other.
 export interface CelebrationInfoInput {
   title: string;
+  childGender?: ChildGender; // only kept on a Christening
   celebrationDate?: Date;
   headline?: LocalizedText;
   quote?: LocalizedText;
@@ -289,6 +324,7 @@ export interface CelebrationInfoInput {
   showLive: boolean;
   showReservation: boolean;
   isSitePublic: boolean;
+  isConfirmationRequiredOnLiveEvents: boolean;
 }
 
 // Fields edited from the View page's "Story" tab — the narrative fields,
@@ -327,10 +363,11 @@ export async function getCelebrationByGuid(guid: string): Promise<Celebration | 
 }
 
 export async function createCelebration(input: CelebrationInput): Promise<Celebration> {
-  const { storageQuotaMB, ...rest } = input;
+  const { storageQuotaMB, price, ...rest } = input;
   const doc: Omit<Celebration, "_id"> = {
     ...rest,
     ...(storageQuotaMB !== undefined ? { storageQuotaMB } : {}),
+    ...(price !== undefined ? { price } : {}),
     guid: randomUUID(),
     activeLanguages: DEFAULT_ACTIVE_LANGUAGES,
     createdAt: new Date(),
@@ -340,17 +377,18 @@ export async function createCelebration(input: CelebrationInput): Promise<Celebr
   return { ...doc, _id: result.insertedId } as Celebration;
 }
 
-// An empty quota removes the field (back to sharing the professional's
-// total) rather than storing null.
+// An empty quota/price removes the field (quota: back to sharing the
+// professional's total) rather than storing null.
 export async function updateCelebration(id: string, input: CelebrationInput): Promise<void> {
-  const { storageQuotaMB, ...rest } = input;
+  const { storageQuotaMB, price, ...rest } = input;
+  const set: Record<string, unknown> = { ...rest };
+  const unset: Record<string, ""> = {};
+  if (storageQuotaMB !== undefined) set.storageQuotaMB = storageQuotaMB;
+  else unset.storageQuotaMB = "";
+  if (price !== undefined) set.price = price;
+  else unset.price = "";
   const col = await celebrationsCollection();
-  await col.updateOne(
-    { _id: new ObjectId(id) },
-    storageQuotaMB !== undefined
-      ? { $set: { ...rest, storageQuotaMB } }
-      : { $set: rest, $unset: { storageQuotaMB: "" } }
-  );
+  await col.updateOne({ _id: new ObjectId(id) }, { $set: set, $unset: unset });
 }
 
 // Fields edited from the View page's "Couple Info" tab — husband/wife only,
@@ -375,11 +413,15 @@ export async function updateCelebrationInfo(
     showLive: input.showLive,
     showReservation: input.showReservation,
     isSitePublic: input.isSitePublic,
+    isConfirmationRequiredOnLiveEvents: input.isConfirmationRequiredOnLiveEvents,
   };
   const unset: Partial<Record<
-    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation",
+    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation" | "childGender",
     ""
   >> = {};
+
+  if (input.childGender !== undefined) set.childGender = input.childGender;
+  else unset.childGender = "";
 
   if (input.celebrationDate !== undefined) set.celebrationDate = input.celebrationDate;
   else unset.celebrationDate = "";
@@ -629,6 +671,23 @@ export async function addLiveEventItem(
   const col = await celebrationsCollection();
   await col.updateOne({ _id: new ObjectId(id) }, { $push: { liveEvents: newItem } });
   return newItem;
+}
+
+// Moderation: one atomic positional update, so a guest posting at the same
+// moment never loses their photo (no read-modify-write of the array).
+// Publishing stamps publishedAt; denying keeps the record.
+export async function setLiveEventItemStatus(
+  id: string,
+  itemId: string,
+  status: Exclude<LiveEventStatus, "pending">
+): Promise<void> {
+  const col = await celebrationsCollection();
+  await col.updateOne(
+    { _id: new ObjectId(id), "liveEvents.id": itemId },
+    status === "published"
+      ? { $set: { "liveEvents.$.status": status, "liveEvents.$.publishedAt": new Date() } }
+      : { $set: { "liveEvents.$.status": status }, $unset: { "liveEvents.$.publishedAt": "" } }
+  );
 }
 
 export async function deleteLiveEventItem(id: string, itemId: string): Promise<void> {

@@ -25,7 +25,7 @@ interface CelebrationFormProps {
   professionals: ProfessionalOption[];
   initialCelebration?: Pick<
     Celebration,
-    "title" | "type" | "professionalId" | "husband" | "wife" | "storageQuotaMB"
+    "title" | "type" | "professionalId" | "husband" | "wife" | "storageQuotaMB" | "price"
   >;
 }
 
@@ -90,6 +90,22 @@ export default function CelebrationForm({
             className="input"
           />
           <span className="text-xs text-muted">{t("storageQuotaHint")}</span>
+        </Field>
+      )}
+
+      {/* Root/Professional only, like the quota — feeds the dashboard income chart. */}
+      {role !== "Couple" && (
+        <Field label={t("price")}>
+          <input
+            type="number"
+            name="price"
+            min={0}
+            step="0.01"
+            inputMode="decimal"
+            placeholder={t("pricePlaceholder")}
+            defaultValue={initialCelebration?.price}
+            className="input"
+          />
         </Field>
       )}
 

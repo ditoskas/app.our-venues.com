@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
-import { addLiveEventItem, getCelebrationById, isCelebrationLocked } from "@/lib/celebrations";
+import {
+  addLiveEventItem,
+  getCelebrationById,
+  isCelebrationLocked,
+  isLiveEventConfirmationRequired,
+} from "@/lib/celebrations";
 import { saveLiveEventImage, StorageQuotaExceededError } from "@/lib/uploads";
 import { logAction } from "@/lib/logActions";
 import { bearerToken, verifyGuestToken } from "@/lib/guestAccess";
@@ -64,20 +69,26 @@ export async function POST(request: Request) {
     throw err;
   }
 
+  // Waits for the couple/professional's approval unless the celebration opted
+  // out (CLAUDE.md "Live photo moderation").
+  const now = new Date();
+  const needsApproval = isLiveEventConfirmationRequired(celebration);
   const item = await addLiveEventItem(celebrationId, {
     eventId,
     imageFilename,
     uploadedByGuestId: guest.id,
-    uploadedAt: new Date(),
+    uploadedAt: now,
     title,
     ...(description ? { description } : {}),
+    status: needsApproval ? "pending" : "published",
+    ...(needsApproval ? {} : { publishedAt: now }),
   });
 
   await logAction({
     userId: `guest:${guest.id}`,
     type: "success",
     category: "Celebrations",
-    message: `Guest "${guest.name}" posted a Live Events photo to "${celebration.title}"`,
+    message: `Guest "${guest.name}" posted a Live Events photo to "${celebration.title}"${needsApproval ? " (pending approval)" : ""}`,
     dataTo: { id: item.id, eventId, title, imageFilename },
   });
 

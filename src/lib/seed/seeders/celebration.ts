@@ -74,6 +74,9 @@ async function createSeededCelebration(
     const { info } = seed;
     await updateCelebrationInfo(id, {
       title,
+      // Same default as a new celebration; the seeded photos have no status,
+      // so they count as already published.
+      isConfirmationRequiredOnLiveEvents: true,
       celebrationDate: info.celebrationDate,
       headline: info.headline,
       quote: info.quote,

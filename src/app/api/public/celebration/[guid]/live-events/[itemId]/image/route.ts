@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import path from "node:path";
 import { getCelebrationByGuid } from "@/lib/celebrations";
 import { readLiveEventImage, MIME_BY_EXT } from "@/lib/uploads";
+import { isPublicLiveEvent } from "@/lib/publicLiveEvents";
 
 // Public counterpart to /api/celebrations/[id]/live-events/[itemId]/image —
 // makes `imageUrl` in the Live Events feed loadable. See PUBLIC-API.md.
@@ -12,7 +13,8 @@ export async function GET(
   const { guid, itemId } = await params;
   const celebration = await getCelebrationByGuid(guid);
   const item = celebration?.liveEvents?.find((e) => e.id === itemId);
-  if (!celebration || !item?.imageFilename) {
+  // Unmoderated (pending) and denied photos are never served publicly.
+  if (!celebration || !item?.imageFilename || !isPublicLiveEvent(item)) {
     return new NextResponse(null, { status: 404 });
   }
 

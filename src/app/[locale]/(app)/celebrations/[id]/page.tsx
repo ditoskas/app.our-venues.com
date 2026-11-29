@@ -1,4 +1,4 @@
-import { getCelebrationById, getActiveLanguages } from "@/lib/celebrations";
+import { getCelebrationById, getActiveLanguages, isLiveEventConfirmationRequired } from "@/lib/celebrations";
 import { notFound } from "next/navigation";
 import CelebrationInfoForm, { type CelebrationInfoValues } from "./CelebrationInfoForm";
 
@@ -26,6 +26,8 @@ export default async function CelebrationInfoTabPage({
     showMaxGuests: celebration.showMaxGuests ?? false,
     showSeating: celebration.showSeating ?? false,
     showLive: celebration.showLive ?? false,
+    childGender: celebration.childGender,
+    isConfirmationRequiredOnLiveEvents: isLiveEventConfirmationRequired(celebration),
     showReservation: celebration.showReservation ?? false,
     isSitePublic: celebration.isSitePublic ?? false,
   };
@@ -33,6 +35,7 @@ export default async function CelebrationInfoTabPage({
   return (
     <CelebrationInfoForm
       celebrationId={id}
+      celebrationType={celebration.type}
       initialValues={initialValues}
       heroBackgroundUrl={
         celebration.heroBackgroundFilename

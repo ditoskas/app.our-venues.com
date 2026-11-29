@@ -12,7 +12,7 @@ public-facing site.
 There is no public-facing UI in this repo — this is admin-only. The
 public-facing frontend that visitors (and couples) actually see is a
 **separate sibling repo/project**:
-`C:\Users\toska\My Drive (ditoskas@gmail.com)\MyProjects\our-venues.com\frontend.our-venues.com` (React 19 +
+`C:\Users\toska\My Drive (ditoskas@gmail.com)\MyProjects\o-gamos-mas.com\frontend.our-venues.com` (React 19 +
 Vite, its own `CLAUDE.md`) — it consumes this backend's unauthenticated
 `/api/public/**` routes (see "Talking to the backend" in its `CLAUDE.md`,
 and **`PUBLIC-API.md`** in this repo for the actual contract — read that
@@ -1593,6 +1593,54 @@ Recovered from uncommitted work in the old location (backup branch
   guest's own table. The frontend's Reception Seating page (behind
   `showSeating`) uses both.
 
+## Live photo moderation
+
+Guests post photos from the public "Happening Now" page (`POST
+/api/public/live-events`). Recovered from the 2026-08 snapshot (branch
+`recovered/thinkpositive-2026-08-26`) and finished.
+
+- **Status** (`LiveEventItem.status`, `lib/celebrations.ts`): `pending` →
+  `published` (stamps `publishedAt`) or `denied`. Missing = published (photos
+  from before moderation) — always read it with `liveEventStatus()`.
+- **Setting**: `Celebration.isConfirmationRequiredOnLiveEvents`, a checkbox in
+  Celebration Info; **default on** (`isLiveEventConfirmationRequired()`, `??
+  true`). On → new photos are `pending`; off → `published` immediately.
+- **Admin** (Live Events tab, `LiveEventsManager.tsx`): "Waiting for approval"
+  (✓ publish / ✗ deny), "Published" (✗ deny), "Denied" (↺ publish again);
+  delete everywhere. `moderateLiveEventItemAction` → `setLiveEventItemStatus()`,
+  one atomic positional update (`liveEvents.$`) so a guest posting at the same
+  moment is never overwritten; logged; refused on archived celebrations.
+- **Public**: the feed and the public image route only show published photos
+  (`isPublicLiveEvent()`, `lib/publicLiveEvents.ts`); a pending photo only
+  comes back in the guest's own POST response, and the frontend modal then
+  says it's waiting for approval. The archive (worker) includes published
+  photos only.
+
+## Dashboard charts
+
+Home page (`app/[locale]/(app)/page.tsx`), Root and Professional only, above
+the section cards: income and number of celebrations per month of a chosen
+year, stacked Marriage / Christening, by `celebrationDate` (month in
+Europe/Athens). Scoped with `canAccessCelebration`, like the list. Income uses
+`Celebration.price` (EUR, optional = 0) — set in the celebration create/edit
+dialog by Root/the Professional (`resolvePrice()`; a Couple's save keeps it
+and the list never sends it to a Couple). Hand-rolled SVG
+(`StackedBarChart.tsx`, no chart library): token-colored grid/labels, a
+tooltip on hover and keyboard focus, and a "Show as table" view; the two type
+colors were checked with the dataviz validator against the white surface.
+Recovered from the 2026-08 snapshot.
+
+## Christening themes
+
+`Celebration.childGender` (`"Boy" | "Girl"`, optional; `CHILD_GENDERS` in
+`lib/celebrations.ts`) — a select in Celebration Info shown only for a
+Christening (`CelebrationInfoForm` gets `celebrationType`); the action only
+keeps it for a Christening and clears it otherwise. The public celebration
+route returns it top-level (`null` for a Marriage or unset), and the frontend
+picks the site palette from it: boy / girl / neutral christening (frontend
+CLAUDE.md "Theme"). The archive page (worker) uses the same palettes.
+Recovered from the 2026-08 snapshot.
+
 ## Archiving
 
 Root or the owning Professional archive a celebration from the list (Archive
@@ -1643,7 +1691,13 @@ missing — production data may differ from the seed. Current ones:
 `…-01-seed-guest-phones` (phones for the demo guests that had none),
 `…-02-test-guest-dimitris` (a reachable test guest on Nikos & Eleni),
 `…-03-seating-demo` (reception floor plans + seated guests on the demo
-weddings; never overwrites an existing layout/assignment).
+weddings; never overwrites an existing layout/assignment), and
+`20261129-01-demo-prices` (prices on the demo celebrations for the dashboard
+income chart; never changes an existing price), and
+`20261129-02-demo-new-features` (under "Test Company": pending + denied guest
+photos on "Dimitris & Maria Marriage", `childGender: "Boy"` on "Christening of
+Alexandros" if unset, and six small "Demo – …" celebrations over 2026–2027
+with prices for the dashboard charts; skips whatever already exists).
 
 ## Guest invitations
 

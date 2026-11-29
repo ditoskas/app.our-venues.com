@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getCelebrationById } from "@/lib/celebrations";
+import { getCelebrationById, isLiveEventConfirmationRequired, liveEventStatus } from "@/lib/celebrations";
 import LiveEventsManager, { type SerializedLiveEventItem } from "../LiveEventsManager";
 import { localizedLabel } from "../localizedText";
 
@@ -26,8 +26,16 @@ export default async function LiveEventsTabPage({
       uploadedAt: item.uploadedAt.toISOString(),
       title: item.title,
       description: item.description,
+      status: liveEventStatus(item),
+      publishedAt: item.publishedAt?.toISOString(),
     };
   });
 
-  return <LiveEventsManager celebrationId={id} items={items} />;
+  return (
+    <LiveEventsManager
+      celebrationId={id}
+      items={items}
+      requiresApproval={isLiveEventConfirmationRequired(celebration)}
+    />
+  );
 }
