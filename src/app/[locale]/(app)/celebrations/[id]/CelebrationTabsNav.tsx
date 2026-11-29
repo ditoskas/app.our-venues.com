@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
+import MobileSectionSelect from "@/components/MobileSectionSelect";
 
 const TABS = [
   { key: "celebrationInfo", segment: "" },
@@ -14,33 +15,47 @@ const TABS = [
   { key: "domain", segment: "domain" },
 ] as const;
 
+// Tab bar from md up; on phones a dropdown (MobileSectionSelect) instead.
 export default function CelebrationTabsNav({ celebrationId }: { celebrationId: string }) {
   const pathname = usePathname();
   const t = useTranslations("celebrations.tabs");
   const base = `/celebrations/${celebrationId}`;
+  const tabs = TABS.map((tab) => ({ key: tab.key, href: tab.segment ? `${base}/${tab.segment}` : base }));
+  // Deeper pages (e.g. a seating layout under events/…) belong to their tab.
+  const active =
+    tabs.find((tab) => pathname === tab.href) ??
+    tabs.find((tab) => tab.href !== base && pathname.startsWith(`${tab.href}/`)) ??
+    tabs[0];
 
   return (
-    <nav className="-mx-4 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">
-      <ul className="flex gap-6 whitespace-nowrap">
-        {TABS.map((tab) => {
-          const href = tab.segment ? `${base}/${tab.segment}` : base;
-          const isActive = pathname === href;
-          return (
-            <li key={tab.key}>
-              <Link
-                href={href}
-                className={`inline-block border-b-2 pb-3 text-sm font-medium tracking-wide transition-colors ${
-                  isActive
-                    ? "border-accent text-accent-dark"
-                    : "border-transparent text-muted hover:text-foreground"
-                }`}
-              >
-                {t(tab.key)}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <>
+      <MobileSectionSelect
+        className="md:hidden"
+        label={t(active.key)}
+        activeHref={active.href}
+        options={tabs.map((tab) => ({ href: tab.href, label: t(tab.key) }))}
+      />
+      <nav className="hidden border-b border-border md:block">
+        <ul className="flex gap-6 whitespace-nowrap">
+          {tabs.map((tab) => {
+            const isActive = tab.key === active.key;
+            return (
+              <li key={tab.key}>
+                <Link
+                  href={tab.href}
+                  className={`inline-block border-b-2 pb-3 text-sm font-medium tracking-wide transition-colors ${
+                    isActive
+                      ? "border-accent text-accent-dark"
+                      : "border-transparent text-muted hover:text-foreground"
+                  }`}
+                >
+                  {t(tab.key)}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
   );
 }

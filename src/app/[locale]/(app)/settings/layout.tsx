@@ -11,7 +11,7 @@ export default async function SettingsLayout({
   await requirePageRole(["Root"]);
 
   return (
-    <div className="flex gap-12">
+    <div className="md:flex md:gap-12">
       <SettingsSidebar />
       <div className="min-w-0 flex-1">{children}</div>
     </div>

@@ -1886,8 +1886,11 @@ domains by `deployments/deployment-our-venues-celebration-site.yml` — the full
     actions — that column then stays pinned to the right edge (globals.css),
     and on phones it's capped in width with the icons wrapping. Not for
     tables whose last column is data (e.g. log actions).
-  - Tab bars that can be wider than a phone scroll sideways
-    (`CelebrationTabsNav`); `FormDialog` keeps 1rem side margins on phones.
+  - Section navigation becomes a dropdown on phones: `MobileSectionSelect`
+    (a native `<select>` that navigates) replaces the celebration tab bar
+    (`CelebrationTabsNav`) and the settings side menu (`SettingsSidebar`,
+    shown at the top) below `md`; the tab bar / sidebar show from `md` up.
+    `FormDialog` keeps 1rem side margins on phones.
 - App Router only; no `pages/` directory.
 - Client components only where interactivity is needed (e.g. `Navbar.tsx`
   for active-route highlighting) — pages default to server components.
