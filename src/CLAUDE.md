@@ -12,7 +12,7 @@ public-facing site.
 There is no public-facing UI in this repo — this is admin-only. The
 public-facing frontend that visitors (and couples) actually see is a
 **separate sibling repo/project**:
-`C:\Users\toska\My Drive (ditoskas@gmail.com)\MyProjects\our-venues.com\frontend.our-venues.com` (React 19 +
+`C:\Users\toska\My Drive (ditoskas@gmail.com)\MyProjects\o-gamos-mas.com\frontend.our-venues.com` (React 19 +
 Vite, its own `CLAUDE.md`) — it consumes this backend's unauthenticated
 `/api/public/**` routes (see "Talking to the backend" in its `CLAUDE.md`,
 and **`PUBLIC-API.md`** in this repo for the actual contract — read that
@@ -1693,7 +1693,11 @@ missing — production data may differ from the seed. Current ones:
 `…-03-seating-demo` (reception floor plans + seated guests on the demo
 weddings; never overwrites an existing layout/assignment), and
 `20261129-01-demo-prices` (prices on the demo celebrations for the dashboard
-income chart; never changes an existing price).
+income chart; never changes an existing price), and
+`20261129-02-demo-new-features` (under "Test Company": pending + denied guest
+photos on "Dimitris & Maria Marriage", `childGender: "Boy"` on "Christening of
+Alexandros" if unset, and six small "Demo – …" celebrations over 2026–2027
+with prices for the dashboard charts; skips whatever already exists).
 
 ## Guest invitations
 
