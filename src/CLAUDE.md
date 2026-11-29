@@ -1616,6 +1616,20 @@ Guests post photos from the public "Happening Now" page (`POST
   says it's waiting for approval. The archive (worker) includes published
   photos only.
 
+## Dashboard charts
+
+Home page (`app/[locale]/(app)/page.tsx`), Root and Professional only, above
+the section cards: income and number of celebrations per month of a chosen
+year, stacked Marriage / Christening, by `celebrationDate` (month in
+Europe/Athens). Scoped with `canAccessCelebration`, like the list. Income uses
+`Celebration.price` (EUR, optional = 0) — set in the celebration create/edit
+dialog by Root/the Professional (`resolvePrice()`; a Couple's save keeps it
+and the list never sends it to a Couple). Hand-rolled SVG
+(`StackedBarChart.tsx`, no chart library): token-colored grid/labels, a
+tooltip on hover and keyboard focus, and a "Show as table" view; the two type
+colors were checked with the dataviz validator against the white surface.
+Recovered from the 2026-08 snapshot.
+
 ## Christening themes
 
 `Celebration.childGender` (`"Boy" | "Girl"`, optional; `CHILD_GENDERS` in
@@ -1677,7 +1691,9 @@ missing — production data may differ from the seed. Current ones:
 `…-01-seed-guest-phones` (phones for the demo guests that had none),
 `…-02-test-guest-dimitris` (a reachable test guest on Nikos & Eleni),
 `…-03-seating-demo` (reception floor plans + seated guests on the demo
-weddings; never overwrites an existing layout/assignment).
+weddings; never overwrites an existing layout/assignment), and
+`20261129-01-demo-prices` (prices on the demo celebrations for the dashboard
+income chart; never changes an existing price).
 
 ## Guest invitations
 

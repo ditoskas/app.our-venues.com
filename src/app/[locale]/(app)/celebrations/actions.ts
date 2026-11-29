@@ -118,6 +118,24 @@ async function resolveStorageQuota(
   return { storageQuotaMB: value };
 }
 
+// Price in EUR (decimals allowed). Same ownership rule as the quota: only
+// Root/the Professional set it; a Couple's save keeps the existing value.
+async function resolvePrice(
+  user: User,
+  formData: FormData,
+  existing?: Celebration
+): Promise<{ error: string } | { price?: number }> {
+  if (user.role === "Couple") return { price: existing?.price };
+  const raw = String(formData.get("price") ?? "").trim().replace(",", ".");
+  if (!raw) return { price: undefined };
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0) {
+    const t = await getTranslations("celebrations.errors");
+    return { error: t("priceInvalid") };
+  }
+  return { price: Math.round(value * 100) / 100 };
+}
+
 function spouseLogins(
   formData: FormData,
   parsed: Pick<CelebrationInput, "husband" | "wife">
@@ -151,6 +169,9 @@ export async function createCelebrationAction(
   const quota = await resolveStorageQuota(access.user, formData, professional.professionalId);
   if ("error" in quota) return { error: quota.error };
 
+  const price = await resolvePrice(access.user, formData);
+  if ("error" in price) return { error: price.error };
+
   const logins = spouseLogins(formData, parsed);
   const loginError = await validateSpouseLogins(logins);
   if (loginError) return { error: loginError };
@@ -161,6 +182,7 @@ export async function createCelebrationAction(
       ...parsed,
       professionalId: professional.professionalId,
       storageQuotaMB: quota.storageQuotaMB,
+      price: price.price,
     });
   } catch {
     return { error: t("createFailed") };
@@ -206,6 +228,9 @@ export async function updateCelebrationAction(
   const quota = await resolveStorageQuota(access.user, formData, professional.professionalId, before);
   if ("error" in quota) return { error: quota.error };
 
+  const price = await resolvePrice(access.user, formData, before);
+  if ("error" in price) return { error: price.error };
+
   const logins = spouseLogins(formData, parsed);
   const loginError = await validateSpouseLogins(logins);
   if (loginError) return { error: loginError };
@@ -225,6 +250,7 @@ export async function updateCelebrationAction(
       ...parsed,
       professionalId: professional.professionalId,
       storageQuotaMB: quota.storageQuotaMB,
+      price: price.price,
     });
   } catch {
     await followCelebrationChange(id, before.title, before, actorId); // move it back
@@ -241,6 +267,7 @@ export async function updateCelebrationAction(
       ...parsed,
       professionalId: professional.professionalId,
       storageQuotaMB: quota.storageQuotaMB,
+      price: price.price,
     },
   });
 

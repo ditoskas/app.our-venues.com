@@ -260,6 +260,9 @@ export interface Celebration {
   // professional's total. Either way its files also count toward that
   // total, which is enforced separately (lib/uploads.ts assertStorageQuota).
   storageQuotaMB?: number;
+  // What the professional charges for this celebration, in EUR (Root/the
+  // Professional set it; feeds the dashboard's income chart). Unset = 0.
+  price?: number;
   // Archiving (see CLAUDE.md "Archiving"). archiveRequestedAt is set by the
   // app when someone clicks Archive and locks the celebration from then on;
   // the worker (worker.app-our-venues.com) sets archivedAt + archiveKey +
@@ -301,6 +304,7 @@ export interface CelebrationInput {
   husband: Spouse;
   wife: Spouse;
   storageQuotaMB?: number;
+  price?: number;
 }
 
 // Fields edited from the View page's "Celebration Info" tab — kept separate
@@ -359,10 +363,11 @@ export async function getCelebrationByGuid(guid: string): Promise<Celebration | 
 }
 
 export async function createCelebration(input: CelebrationInput): Promise<Celebration> {
-  const { storageQuotaMB, ...rest } = input;
+  const { storageQuotaMB, price, ...rest } = input;
   const doc: Omit<Celebration, "_id"> = {
     ...rest,
     ...(storageQuotaMB !== undefined ? { storageQuotaMB } : {}),
+    ...(price !== undefined ? { price } : {}),
     guid: randomUUID(),
     activeLanguages: DEFAULT_ACTIVE_LANGUAGES,
     createdAt: new Date(),
@@ -372,17 +377,18 @@ export async function createCelebration(input: CelebrationInput): Promise<Celebr
   return { ...doc, _id: result.insertedId } as Celebration;
 }
 
-// An empty quota removes the field (back to sharing the professional's
-// total) rather than storing null.
+// An empty quota/price removes the field (quota: back to sharing the
+// professional's total) rather than storing null.
 export async function updateCelebration(id: string, input: CelebrationInput): Promise<void> {
-  const { storageQuotaMB, ...rest } = input;
+  const { storageQuotaMB, price, ...rest } = input;
+  const set: Record<string, unknown> = { ...rest };
+  const unset: Record<string, ""> = {};
+  if (storageQuotaMB !== undefined) set.storageQuotaMB = storageQuotaMB;
+  else unset.storageQuotaMB = "";
+  if (price !== undefined) set.price = price;
+  else unset.price = "";
   const col = await celebrationsCollection();
-  await col.updateOne(
-    { _id: new ObjectId(id) },
-    storageQuotaMB !== undefined
-      ? { $set: { ...rest, storageQuotaMB } }
-      : { $set: rest, $unset: { storageQuotaMB: "" } }
-  );
+  await col.updateOne({ _id: new ObjectId(id) }, { $set: set, $unset: unset });
 }
 
 // Fields edited from the View page's "Couple Info" tab — husband/wife only,

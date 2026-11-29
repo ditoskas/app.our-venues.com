@@ -48,6 +48,7 @@ export interface SerializedCelebration {
   husband: SerializedSpouse;
   wife: SerializedSpouse;
   storageQuotaMB?: number;
+  price?: number;
   archive: ArchiveInfo;
   // Missing when the bucket couldn't be read (or for a Couple).
   storage?: CelebrationStorage;
