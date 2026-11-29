@@ -345,7 +345,8 @@ of that event; resolve its `code`/`maxPeople` from the celebration route.
 ## `GET /api/public/celebration/{guid}/live-events`
 
 The celebration's Live Events photo feed (frontend "Happening Now"), newest
-first. Gated by `guid` alone, like the other public reads. `404` for an
+first — **published photos only** (pending and denied ones are left out; see
+CLAUDE.md "Live photo moderation"). Gated by `guid` alone, like the other public reads. `404` for an
 unknown guid.
 
 ```json
@@ -366,13 +367,15 @@ unknown guid.
 
 `eventId` is one of the celebration's `events[].id` (the "location").
 `description` is `null` when empty. The poster is never included (the guest
-list is never public). `status` is always `"published"` — there's no
-moderation yet; the frontend type also allows `"pending"` for later.
+list is never public). `status` is always `"published"` here; `"pending"`
+only appears in the `POST` response below.
 
 ### `GET /api/public/celebration/{guid}/live-events/{itemId}/image`
 
 The photo bytes (`imageUrl` above), `Cache-Control: public, max-age=300`,
-`X-Content-Type-Options: nosniff`. `404` if the guid/item/file is missing.
+`X-Content-Type-Options: nosniff`. `404` if the guid/item/file is missing,
+or the photo isn't published (pending or denied photos are never served
+publicly).
 
 ## `POST /api/public/live-events`
 
@@ -387,7 +390,11 @@ A signed-in guest posts a Live Events photo.
   `description` (optional, ≤ 1000 chars), `image` (required; JPEG, PNG,
   WebP or GIF — **no SVG** — else `415`; ≤ 10 MB, else `413`).
 - Counts against the owning professional's storage quota (`413` when full).
-- **`201`** → the created item, same shape as one feed entry above.
+- **`201`** → the created item, same shape as one feed entry above. Its
+  `status` is `"pending"` when the celebration requires approval (the
+  default): it is not in the feed until the couple/professional publishes
+  it, so the frontend tells the guest it's waiting for approval instead of
+  adding it. Otherwise `"published"`.
 - Appended with an atomic `$push` (`addLiveEventItem()`), so simultaneous
   uploads from many guests never overwrite each other.
 - Logged to `LogActions` as `guest:{guestId}`.

@@ -322,6 +322,7 @@
       "showMaxGuests": "Show max guests",
       "showSeating": "Show Seating",
       "showLive": "Show Live",
+      "isConfirmationRequiredOnLiveEvents": "Guest photos need approval before they appear",
       "showReservation": "Show Reservation",
       "isSitePublic": "Public on client site",
       "saveSubmit": "Save changes",
@@ -441,6 +442,17 @@
       }
     },
     "liveEvents": {
+      "publish": "Publish",
+      "deny": "Deny",
+      "restore": "Publish again",
+      "noPublished": "No published photos yet.",
+      "approvalOn": "Guest photos appear on the site only after you publish them (setting in Celebration Info).",
+      "approvalOff": "Guest photos appear on the site immediately (approval is off in Celebration Info).",
+      "sections": {
+        "pending": "Waiting for approval ({count})",
+        "published": "Published ({count})",
+        "denied": "Denied ({count})"
+      },
       "empty": "No live event photos yet.",
       "table": {
         "image": "Image",

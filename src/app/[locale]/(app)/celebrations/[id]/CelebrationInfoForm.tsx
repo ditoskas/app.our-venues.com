@@ -18,6 +18,7 @@ export interface CelebrationInfoValues {
   showMaxGuests: boolean;
   showSeating: boolean;
   showLive: boolean;
+  isConfirmationRequiredOnLiveEvents: boolean;
   showReservation: boolean;
   isSitePublic: boolean;
 }
@@ -194,6 +195,11 @@ export default function CelebrationInfoForm({
           name="showLive"
           label={tInfo("showLive")}
           defaultChecked={initialValues.showLive}
+        />
+        <Checkbox
+          name="isConfirmationRequiredOnLiveEvents"
+          label={tInfo("isConfirmationRequiredOnLiveEvents")}
+          defaultChecked={initialValues.isConfirmationRequiredOnLiveEvents}
         />
         <Checkbox
           name="showReservation"

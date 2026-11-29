@@ -1593,6 +1593,29 @@ Recovered from uncommitted work in the old location (backup branch
   guest's own table. The frontend's Reception Seating page (behind
   `showSeating`) uses both.
 
+## Live photo moderation
+
+Guests post photos from the public "Happening Now" page (`POST
+/api/public/live-events`). Recovered from the 2026-08 snapshot (branch
+`recovered/thinkpositive-2026-08-26`) and finished.
+
+- **Status** (`LiveEventItem.status`, `lib/celebrations.ts`): `pending` →
+  `published` (stamps `publishedAt`) or `denied`. Missing = published (photos
+  from before moderation) — always read it with `liveEventStatus()`.
+- **Setting**: `Celebration.isConfirmationRequiredOnLiveEvents`, a checkbox in
+  Celebration Info; **default on** (`isLiveEventConfirmationRequired()`, `??
+  true`). On → new photos are `pending`; off → `published` immediately.
+- **Admin** (Live Events tab, `LiveEventsManager.tsx`): "Waiting for approval"
+  (✓ publish / ✗ deny), "Published" (✗ deny), "Denied" (↺ publish again);
+  delete everywhere. `moderateLiveEventItemAction` → `setLiveEventItemStatus()`,
+  one atomic positional update (`liveEvents.$`) so a guest posting at the same
+  moment is never overwritten; logged; refused on archived celebrations.
+- **Public**: the feed and the public image route only show published photos
+  (`isPublicLiveEvent()`, `lib/publicLiveEvents.ts`); a pending photo only
+  comes back in the guest's own POST response, and the frontend modal then
+  says it's waiting for approval. The archive (worker) includes published
+  photos only.
+
 ## Archiving
 
 Root or the owning Professional archive a celebration from the list (Archive

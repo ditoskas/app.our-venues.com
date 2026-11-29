@@ -52,6 +52,9 @@ import {
   updateEventSeatingLayout,
   updateGuestTableAssignments,
   isCelebrationLocked,
+  isLiveEventConfirmationRequired,
+  liveEventStatus,
+  setLiveEventItemStatus,
   type LocalizedText,
 } from "@/lib/celebrations";
 import {
@@ -190,6 +193,7 @@ export async function updateCelebrationInfoAction(
     showLive: formData.get("showLive") === "on",
     showReservation: formData.get("showReservation") === "on",
     isSitePublic: formData.get("isSitePublic") === "on",
+    isConfirmationRequiredOnLiveEvents: formData.get("isConfirmationRequiredOnLiveEvents") === "on",
   };
 
   // Both images are checked against the celebration's own cap and the
@@ -263,6 +267,7 @@ export async function updateCelebrationInfoAction(
       showLive: before.showLive ?? false,
       showReservation: before.showReservation ?? false,
       isSitePublic: before.isSitePublic ?? false,
+      isConfirmationRequiredOnLiveEvents: isLiveEventConfirmationRequired(before),
     }),
     dataTo: toLoggable(input),
   });
@@ -1013,6 +1018,35 @@ export async function deleteLiveEventItemAction(celebrationId: string, itemId: s
     category: "Celebrations",
     message: `Deleted live event photo "${existing.title}" from "${celebration.title}"`,
     dataFrom: existing,
+  });
+
+  revalidatePath(`/celebrations/${celebrationId}/live-events`);
+}
+
+// Live photo moderation: publish (also restores a denied one) or deny.
+export async function moderateLiveEventItemAction(
+  celebrationId: string,
+  itemId: string,
+  status: "published" | "denied"
+): Promise<void> {
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration) return;
+
+  const access = await assertTabAccess(celebration);
+  if ("error" in access) return;
+
+  const existing = celebration.liveEvents?.find((item) => item.id === itemId);
+  if (!existing || liveEventStatus(existing) === status) return;
+
+  await setLiveEventItemStatus(celebrationId, itemId, status);
+
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: status === "published" ? "success" : "warning",
+    category: "Celebrations",
+    message: `${status === "published" ? "Published" : "Denied"} live event photo "${existing.title}" on "${celebration.title}"`,
+    dataFrom: { id: itemId, status: liveEventStatus(existing) },
+    dataTo: { id: itemId, status },
   });
 
   revalidatePath(`/celebrations/${celebrationId}/live-events`);

@@ -169,6 +169,13 @@ export const GUEST_INVITE_FIELDS = [
 // Events/Timeline copy (curated by the admin), title/description on a
 // live upload are free text as the uploader typed it, in whatever single
 // language they used.
+// Moderation of guest photos (CLAUDE.md "Live photo moderation"). "pending"
+// waits for the couple/professional to publish or deny it in the admin Live
+// Events tab; only "published" photos reach the public feed. "denied" is kept
+// (not deleted) so the admin can still restore or delete it. Items from
+// before moderation have no status and count as published.
+export type LiveEventStatus = "pending" | "published" | "denied";
+
 export interface LiveEventItem {
   id: string;
   eventId: string;
@@ -177,6 +184,20 @@ export interface LiveEventItem {
   uploadedAt: Date;
   title: string;
   description?: string;
+  status?: LiveEventStatus;
+  // When it became published (immediately, or when a moderator approved it).
+  publishedAt?: Date;
+}
+
+export function liveEventStatus(item: Pick<LiveEventItem, "status">): LiveEventStatus {
+  return item.status ?? "published";
+}
+
+// Default true: a celebration needs approval unless it opts out.
+export function isLiveEventConfirmationRequired(
+  celebration: Pick<Celebration, "isConfirmationRequiredOnLiveEvents">
+): boolean {
+  return celebration.isConfirmationRequiredOnLiveEvents ?? true;
 }
 
 // An internal to-do for the celebration's planning (Todo tab) — admin-only,
@@ -211,6 +232,9 @@ export interface Celebration {
   showLive?: boolean;
   showReservation?: boolean;
   isSitePublic?: boolean;
+  // Guest Live photos start "pending" until approved (default true, see
+  // isLiveEventConfirmationRequired()).
+  isConfirmationRequiredOnLiveEvents?: boolean;
   storyTitle?: LocalizedText;
   storySubtitle?: LocalizedText;
   storyParagraph?: LocalizedText;
@@ -289,6 +313,7 @@ export interface CelebrationInfoInput {
   showLive: boolean;
   showReservation: boolean;
   isSitePublic: boolean;
+  isConfirmationRequiredOnLiveEvents: boolean;
 }
 
 // Fields edited from the View page's "Story" tab — the narrative fields,
@@ -375,6 +400,7 @@ export async function updateCelebrationInfo(
     showLive: input.showLive,
     showReservation: input.showReservation,
     isSitePublic: input.isSitePublic,
+    isConfirmationRequiredOnLiveEvents: input.isConfirmationRequiredOnLiveEvents,
   };
   const unset: Partial<Record<
     "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation",
@@ -629,6 +655,23 @@ export async function addLiveEventItem(
   const col = await celebrationsCollection();
   await col.updateOne({ _id: new ObjectId(id) }, { $push: { liveEvents: newItem } });
   return newItem;
+}
+
+// Moderation: one atomic positional update, so a guest posting at the same
+// moment never loses their photo (no read-modify-write of the array).
+// Publishing stamps publishedAt; denying keeps the record.
+export async function setLiveEventItemStatus(
+  id: string,
+  itemId: string,
+  status: Exclude<LiveEventStatus, "pending">
+): Promise<void> {
+  const col = await celebrationsCollection();
+  await col.updateOne(
+    { _id: new ObjectId(id), "liveEvents.id": itemId },
+    status === "published"
+      ? { $set: { "liveEvents.$.status": status, "liveEvents.$.publishedAt": new Date() } }
+      : { $set: { "liveEvents.$.status": status }, $unset: { "liveEvents.$.publishedAt": "" } }
+  );
 }
 
 export async function deleteLiveEventItem(id: string, itemId: string): Promise<void> {
