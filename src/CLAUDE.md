@@ -1886,6 +1886,14 @@ domains by `deployments/deployment-our-venues-celebration-site.yml` — the full
     actions — that column then stays pinned to the right edge (globals.css),
     and on phones it's capped in width with the icons wrapping. Not for
     tables whose last column is data (e.g. log actions).
+  - **Cards instead of tables on phones** where a row has many fields: the
+    celebrations list and the Guests tab render a `<ul className="md:hidden">`
+    of cards (every field visible, vertical scrolling only) and the table only
+    from `md` (`hidden md:block`). Both views use the same cell helpers /
+    `RowActions` so they can't drift apart.
+  - **Pagination**: `components/Pagination.tsx` (`PAGE_SIZE` 20, client-side,
+    "1–20 of 45" + pages) on the celebrations list; searching resets to page
+    1, and the current page is clamped when rows disappear.
   - Section navigation becomes a dropdown on phones: `MobileSectionSelect`
     (a native `<select>` that navigates) replaces the celebration tab bar
     (`CelebrationTabsNav`) and the settings side menu (`SettingsSidebar`,

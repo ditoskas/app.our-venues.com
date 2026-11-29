@@ -1,6 +1,12 @@
 {
   "brand": "Our Venues",
   "common": {
+    "pagination": {
+      "label": "Pages",
+      "range": "{from}–{to} of {total}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
     "close": "Close",
     "actions": "Actions",
     "storageQuotaExceeded": "Not enough storage space: {used} of {quota} used, this upload needs {incoming}. Remove some images or ask for a larger quota.",
@@ -288,6 +294,7 @@
     }
   },
   "celebrations": {
+    "noResults": "No celebrations found.",
     "title": "Celebrations",
     "newCelebration": "New celebration",
     "searchPlaceholder": "Search celebrations…",

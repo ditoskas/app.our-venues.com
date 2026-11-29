@@ -1,6 +1,12 @@
 {
   "brand": "Our Venues",
   "common": {
+    "pagination": {
+      "label": "Страницы",
+      "range": "{from}–{to} из {total}",
+      "previous": "Предыдущая страница",
+      "next": "Следующая страница"
+    },
     "close": "Закрыть",
     "actions": "Действия",
     "storageQuotaExceeded": "Недостаточно места: использовано {used} из {quota}, для загрузки нужно {incoming}. Удалите часть изображений или запросите увеличение лимита.",
@@ -288,6 +294,7 @@
     }
   },
   "celebrations": {
+    "noResults": "Торжества не найдены.",
     "title": "Торжества",
     "newCelebration": "Новое торжество",
     "searchPlaceholder": "Поиск торжеств…",
