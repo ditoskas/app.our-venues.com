@@ -1886,11 +1886,15 @@ domains by `deployments/deployment-our-venues-celebration-site.yml` — the full
     actions — that column then stays pinned to the right edge (globals.css),
     and on phones it's capped in width with the icons wrapping. Not for
     tables whose last column is data (e.g. log actions).
-  - **Cards instead of tables on phones** where a row has many fields: the
-    celebrations list and the Guests tab render a `<ul className="md:hidden">`
-    of cards (every field visible, vertical scrolling only) and the table only
-    from `md` (`hidden md:block`). Both views use the same cell helpers /
-    `RowActions` so they can't drift apart.
+  - **Cards instead of tables on phones** for every list: a card per row
+    below `md` (every field visible, vertical scrolling only), the table from
+    `md` (`hidden md:block`). Celebrations and Guests have hand-made cards;
+    Events, Timeline, Live Events, Professionals, Users, Subscription packages
+    and Log actions use the generic `components/MobileCards.tsx` (title,
+    subtitle, labelled `fields` — `wide` spans the row, `hidden` skips an
+    empty one — and `actions`). Each manager keeps its cell content / actions
+    in small helpers used by both the table and the cards, so they can't
+    drift apart. A new list should do the same.
   - **Pagination**: `components/Pagination.tsx` (`PAGE_SIZE` 20, client-side,
     "1–20 of 45" + pages) on the celebrations list; searching resets to page
     1, and the current page is clamped when rows disappear.

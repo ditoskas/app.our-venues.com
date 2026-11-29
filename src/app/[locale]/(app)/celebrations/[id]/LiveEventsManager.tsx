@@ -2,6 +2,7 @@
 
 import { useTranslations, useFormatter } from "next-intl";
 import DeleteLiveEventItemButton from "./DeleteLiveEventItemButton";
+import MobileCards from "@/components/MobileCards";
 import LiveEventModerationButtons, { LiveEventRestoreButton } from "./LiveEventModerationButtons";
 import { deleteLiveEventItemAction, moderateLiveEventItemAction } from "./actions";
 import type { LiveEventStatus } from "@/lib/celebrations";
@@ -135,8 +136,40 @@ function ItemsTable({
   const tCommon = useTranslations("common");
   const format = useFormatter();
 
+  const imageUrl = (item: SerializedLiveEventItem) => `/api/celebrations/${celebrationId}/live-events/${item.id}/image`;
+
   return (
-    <div className={`overflow-x-auto rounded-lg border border-border ${muted ? "opacity-70" : ""}`}>
+    <>
+    {/* Phones: a card per photo — the photo large, so it can be judged
+        before publishing / denying. */}
+    <div className={muted ? "opacity-70" : ""}>
+      <MobileCards
+        items={items}
+        getKey={(item) => item.id}
+        title={(item) => (
+          <>
+            <a href={imageUrl(item)} target="_blank" rel="noopener noreferrer" className="mb-3 block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imageUrl(item)} alt="" className="max-h-72 w-full rounded border border-border object-cover" />
+            </a>
+            {item.title}
+          </>
+        )}
+        subtitle={(item) => format.dateTime(new Date(item.uploadedAt), { dateStyle: "medium", timeStyle: "short" })}
+        fields={[
+          { label: t("table.location"), render: (item) => item.locationLabel, wide: true, hidden: (item) => !item.locationLabel },
+          { label: t("table.uploadedBy"), render: (item) => item.uploadedByName, wide: true, hidden: (item) => !item.uploadedByName },
+          { label: t("table.description"), render: (item) => item.description, wide: true, hidden: (item) => !item.description },
+        ]}
+        actions={(item) => (
+          <div className="flex items-center justify-end gap-4">
+            {renderActions(item)}
+            <DeleteLiveEventItemButton action={deleteLiveEventItemAction.bind(null, celebrationId, item.id)} />
+          </div>
+        )}
+      />
+    </div>
+    <div className={`hidden overflow-x-auto rounded-lg border border-border md:block ${muted ? "opacity-70" : ""}`}>
       <table className="data-table w-full min-w-[880px] text-sm">
         <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
           <tr>
@@ -185,5 +218,6 @@ function ItemsTable({
         </tbody>
       </table>
     </div>
+    </>
   );
 }
