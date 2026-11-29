@@ -1706,7 +1706,10 @@ photos on "Dimitris & Maria Marriage", `childGender: "Boy"` on "Christening of
 Alexandros" if unset, and six small "Demo – …" celebrations over 2026–2027
 with prices for the dashboard charts; skips whatever already exists), and
 `20261129-03-christening-child-names` (child's name + gender on the Test
-Company christenings, only where unset).
+Company christenings, only where unset), and `20261129-04-public-demos`
+(makes the Test Company "Demo – …" celebrations and "Christening of
+Alexandros" public; the private-site example "Dimitris & Maria Marriage" stays
+as it is).
 
 ## Guest invitations
 
