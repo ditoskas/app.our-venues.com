@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
+  celebrationDisplayName,
   getActiveLanguages,
   getCelebrationById,
   getTableReservedSeats,
@@ -92,7 +93,7 @@ export default async function GuestsTabPage({
   const invite: InviteContext = {
     origin: publicAppOrigin(),
     guid: celebration.guid,
-    couple: `${celebration.husband.firstName} & ${celebration.wife.firstName}`,
+    couple: celebrationDisplayName(celebration),
     dates,
     templates,
     invitationImageUrl: celebration.invitationFilename ? `/api/celebrations/${id}/invitation` : null,

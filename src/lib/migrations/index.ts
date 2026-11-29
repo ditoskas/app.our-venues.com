@@ -18,6 +18,7 @@ import { testGuestDimitris } from "./20261128-02-test-guest-dimitris";
 import { seatingDemo } from "./20261128-03-seating-demo";
 import { demoPrices } from "./20261129-01-demo-prices";
 import { demoNewFeatures } from "./20261129-02-demo-new-features";
+import { christeningChildNames } from "./20261129-03-christening-child-names";
 
 export interface Migration {
   id: string; // unique and stable — it's the record's _id
@@ -26,7 +27,7 @@ export interface Migration {
   up(db: Db): Promise<string>;
 }
 
-export const MIGRATIONS: Migration[] = [seedGuestPhones, testGuestDimitris, seatingDemo, demoPrices, demoNewFeatures];
+export const MIGRATIONS: Migration[] = [seedGuestPhones, testGuestDimitris, seatingDemo, demoPrices, demoNewFeatures, christeningChildNames];
 
 interface MigrationRecord {
   _id: string;

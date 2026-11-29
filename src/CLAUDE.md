@@ -1632,9 +1632,13 @@ Recovered from the 2026-08 snapshot.
 
 ## Christening themes
 
-`Celebration.childGender` (`"Boy" | "Girl"`, optional; `CHILD_GENDERS` in
-`lib/celebrations.ts`) — a select in Celebration Info shown only for a
-Christening (`CelebrationInfoForm` gets `celebrationType`); the action only
+`Celebration.childName` (the baby's name) and `Celebration.childGender`
+(`"Boy" | "Girl"`, optional; `CHILD_GENDERS` in `lib/celebrations.ts`) — two
+fields in Celebration Info shown only for a Christening. The name replaces the
+parents' names wherever the site says who the celebration is about (headers,
+monogram, link preview, the invitation message's `{couple}`):
+`celebrationDisplayName()` server-side, `celebrationNames()` in the frontend;
+the parents' names until it's set. The gender is a select (`CelebrationInfoForm` gets `celebrationType`); the action only
 keeps it for a Christening and clears it otherwise. The public celebration
 route returns it top-level (`null` for a Marriage or unset), and the frontend
 picks the site palette from it: boy / girl / neutral christening (frontend
@@ -1697,7 +1701,9 @@ income chart; never changes an existing price), and
 `20261129-02-demo-new-features` (under "Test Company": pending + denied guest
 photos on "Dimitris & Maria Marriage", `childGender: "Boy"` on "Christening of
 Alexandros" if unset, and six small "Demo – …" celebrations over 2026–2027
-with prices for the dashboard charts; skips whatever already exists).
+with prices for the dashboard charts; skips whatever already exists), and
+`20261129-03-christening-child-names` (child's name + gender on the Test
+Company christenings, only where unset).
 
 ## Guest invitations
 

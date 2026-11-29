@@ -27,6 +27,7 @@ export default async function CelebrationInfoTabPage({
     showSeating: celebration.showSeating ?? false,
     showLive: celebration.showLive ?? false,
     childGender: celebration.childGender,
+    childName: celebration.childName,
     isConfirmationRequiredOnLiveEvents: isLiveEventConfirmationRequired(celebration),
     showReservation: celebration.showReservation ?? false,
     isSitePublic: celebration.isSitePublic ?? false,

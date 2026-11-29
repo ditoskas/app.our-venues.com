@@ -65,6 +65,9 @@ export async function GET(
     type: celebration.type,
     // Christening palette (boy / girl); null for a Marriage or when unset.
     childGender: celebration.type === "Christening" ? (celebration.childGender ?? null) : null,
+    // Christening: the baby's name, shown instead of the parents' (null for a
+    // Marriage or when unset).
+    childName: celebration.type === "Christening" ? (celebration.childName ?? null) : null,
     // Which locales this celebration's translatable fields (headline/quote/
     // countdownParagraph, story, timeline/events title+description) are
     // actually being maintained in — the admin's "Active Languages"

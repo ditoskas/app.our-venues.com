@@ -25,6 +25,8 @@ export const CHRISTENING_ALEXANDROS: CelebrationSeed = {
     email: "katerina.ioannou@example.com",
   },
   info: {
+    childName: "Alexandros",
+    childGender: "Boy",
     celebrationDate: new Date(Date.UTC(2027, 3, 25)),
     headline: {
       el: "Η Βάπτιση του Αλέξανδρου",

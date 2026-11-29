@@ -203,6 +203,8 @@ export async function updateCelebrationInfoAction(
     isConfirmationRequiredOnLiveEvents: formData.get("isConfirmationRequiredOnLiveEvents") === "on",
     // Only a Christening has a child; anything else clears it.
     childGender: before.type === "Christening" ? readChildGender(formData) : undefined,
+    childName:
+      before.type === "Christening" ? String(formData.get("childName") ?? "").trim().slice(0, 80) || undefined : undefined,
   };
 
   // Both images are checked against the celebration's own cap and the
@@ -278,6 +280,7 @@ export async function updateCelebrationInfoAction(
       isSitePublic: before.isSitePublic ?? false,
       isConfirmationRequiredOnLiveEvents: isLiveEventConfirmationRequired(before),
       childGender: before.childGender,
+      childName: before.childName,
     }),
     dataTo: toLoggable(input),
   });

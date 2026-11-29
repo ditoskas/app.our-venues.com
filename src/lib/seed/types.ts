@@ -1,5 +1,5 @@
 import type { AppLocale } from "@/i18n/routing";
-import type { CelebrationType, LocalizedText } from "../celebrations";
+import type { CelebrationType, ChildGender, LocalizedText } from "../celebrations";
 import type { ProfessionalInput } from "../professionals";
 
 export interface SpouseSeed {
@@ -27,6 +27,8 @@ export interface CelebrationSeed {
   heroBackgroundSourcePath?: string;
   invitationSourcePath?: string;
   info?: {
+    childName?: string; // Christening only
+    childGender?: ChildGender; // Christening only
     celebrationDate?: Date;
     headline?: LocalizedText;
     quote?: LocalizedText;
