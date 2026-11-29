@@ -25,7 +25,7 @@ interface CelebrationFormProps {
   professionals: ProfessionalOption[];
   initialCelebration?: Pick<
     Celebration,
-    "title" | "type" | "professionalId" | "husband" | "wife"
+    "title" | "type" | "professionalId" | "husband" | "wife" | "storageQuotaMB"
   >;
 }
 
@@ -73,6 +73,23 @@ export default function CelebrationForm({
             professionals={professionals}
             defaultValue={initialCelebration?.professionalId}
           />
+        </Field>
+      )}
+
+      {/* Root/Professional only — the server ignores it from a Couple. */}
+      {role !== "Couple" && (
+        <Field label={t("storageQuota")}>
+          <input
+            type="number"
+            name="storageQuotaMB"
+            min={1}
+            step={1}
+            inputMode="numeric"
+            placeholder={t("storageQuotaPlaceholder")}
+            defaultValue={initialCelebration?.storageQuotaMB}
+            className="input"
+          />
+          <span className="text-xs text-muted">{t("storageQuotaHint")}</span>
         </Field>
       )}
 

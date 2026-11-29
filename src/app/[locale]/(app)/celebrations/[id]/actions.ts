@@ -187,16 +187,20 @@ export async function updateCelebrationInfoAction(
     isSitePublic: formData.get("isSitePublic") === "on",
   };
 
-  // Both images are checked against the owning professional's storage quota
-  // together, before anything is written, so a rejected upload never leaves
-  // the form half-saved.
+  // Both images are checked against the celebration's own cap and the
+  // owning professional's storage quota together, before anything is
+  // written, so a rejected upload never leaves the form half-saved.
   const heroBackground = getHeroBackgroundFile(formData);
   const invitation = getInvitationFile(formData);
   try {
-    await assertStorageQuota(before.professionalId, [
-      ...(heroBackground ? [heroBackgroundUpload(before.professionalId, id, heroBackground)] : []),
-      ...(invitation ? [invitationUpload(before.professionalId, id, invitation)] : []),
-    ]);
+    await assertStorageQuota(
+      before.professionalId,
+      [
+        ...(heroBackground ? [heroBackgroundUpload(before.professionalId, id, heroBackground)] : []),
+        ...(invitation ? [invitationUpload(before.professionalId, id, invitation)] : []),
+      ],
+      id
+    );
   } catch (err) {
     const message = await storageQuotaErrorMessage(err);
     if (!message) throw err;

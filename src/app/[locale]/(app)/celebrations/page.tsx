@@ -1,4 +1,6 @@
 import { listCelebrations } from "@/lib/celebrations";
+import { getStorageBreakdown, type StorageBreakdown } from "@/lib/uploads";
+import { BYTES_PER_MB } from "@/lib/plans";
 import { listProfessionals } from "@/lib/professionals";
 import { requirePageRole } from "@/lib/auth";
 import { canAccessCelebration } from "@/lib/celebrationAccess";
@@ -18,15 +20,41 @@ export default async function CelebrationsPage() {
   // Filter server-side so a scoped user never even receives other rows.
   const visibleCelebrations = allCelebrations.filter((c) => canAccessCelebration(user, c));
 
-  const serialized: SerializedCelebration[] = visibleCelebrations.map((c) => ({
-    _id: c._id.toString(),
-    guid: c.guid,
-    title: c.title,
-    type: c.type,
-    professionalId: c.professionalId,
-    husband: c.husband,
-    wife: c.wife,
-  }));
+  // Storage column (Root/Professional): one bucket listing per distinct
+  // professional, split per celebration. A storage failure only blanks that
+  // professional's cells, it doesn't take the page down.
+  const breakdowns = new Map<string, StorageBreakdown>();
+  if (user.role !== "Couple") {
+    const professionalIds = [...new Set(visibleCelebrations.map((c) => c.professionalId))];
+    await Promise.all(
+      professionalIds.map((pid) =>
+        getStorageBreakdown(pid)
+          .then((b) => breakdowns.set(pid, b))
+          .catch(() => undefined)
+      )
+    );
+  }
+
+  const serialized: SerializedCelebration[] = visibleCelebrations.map((c) => {
+    const id = c._id.toString();
+    const breakdown = breakdowns.get(c.professionalId);
+    return {
+      _id: id,
+      guid: c.guid,
+      title: c.title,
+      type: c.type,
+      professionalId: c.professionalId,
+      husband: c.husband,
+      wife: c.wife,
+      storageQuotaMB: c.storageQuotaMB,
+      storage: breakdown && {
+        usedBytes: breakdown.byCelebration[id] ?? 0,
+        quotaBytes: c.storageQuotaMB !== undefined ? c.storageQuotaMB * BYTES_PER_MB : undefined,
+        professionalUsedBytes: breakdown.usedBytes,
+        professionalQuotaBytes: breakdown.quotaBytes,
+      },
+    };
+  });
 
   const professionals: ProfessionalOption[] = professionalDocs.map((p) => ({
     _id: p._id.toString(),
