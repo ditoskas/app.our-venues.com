@@ -7,6 +7,11 @@ export const CELEBRATIONS_COLLECTION = "Celebrations";
 
 export type CelebrationType = "Marriage" | "Christening";
 
+// Christening only: picks the public site's palette (boy / girl; unset =
+// neutral christening palette). See CLAUDE.md "Christening themes".
+export type ChildGender = "Boy" | "Girl";
+export const CHILD_GENDERS: ChildGender[] = ["Boy", "Girl"];
+
 // Guest-facing free text that can be translated into any of the app's
 // locales (see i18n/routing.ts) — only present languages are stored, so a
 // field with just `{ el: "..." }` simply hasn't been translated yet. `el`
@@ -219,6 +224,7 @@ export interface Celebration {
   professionalId: string;
   husband: Spouse;
   wife: Spouse;
+  childGender?: ChildGender;
   celebrationDate?: Date;
   headline?: LocalizedText;
   quote?: LocalizedText;
@@ -302,6 +308,7 @@ export interface CelebrationInput {
 // spouses) since they're saved independently and don't touch each other.
 export interface CelebrationInfoInput {
   title: string;
+  childGender?: ChildGender; // only kept on a Christening
   celebrationDate?: Date;
   headline?: LocalizedText;
   quote?: LocalizedText;
@@ -403,9 +410,12 @@ export async function updateCelebrationInfo(
     isConfirmationRequiredOnLiveEvents: input.isConfirmationRequiredOnLiveEvents,
   };
   const unset: Partial<Record<
-    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation",
+    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation" | "childGender",
     ""
   >> = {};
+
+  if (input.childGender !== undefined) set.childGender = input.childGender;
+  else unset.childGender = "";
 
   if (input.celebrationDate !== undefined) set.celebrationDate = input.celebrationDate;
   else unset.celebrationDate = "";

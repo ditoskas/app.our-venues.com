@@ -26,6 +26,7 @@ export default async function CelebrationInfoTabPage({
     showMaxGuests: celebration.showMaxGuests ?? false,
     showSeating: celebration.showSeating ?? false,
     showLive: celebration.showLive ?? false,
+    childGender: celebration.childGender,
     isConfirmationRequiredOnLiveEvents: isLiveEventConfirmationRequired(celebration),
     showReservation: celebration.showReservation ?? false,
     isSitePublic: celebration.isSitePublic ?? false,
@@ -34,6 +35,7 @@ export default async function CelebrationInfoTabPage({
   return (
     <CelebrationInfoForm
       celebrationId={id}
+      celebrationType={celebration.type}
       initialValues={initialValues}
       heroBackgroundUrl={
         celebration.heroBackgroundFilename

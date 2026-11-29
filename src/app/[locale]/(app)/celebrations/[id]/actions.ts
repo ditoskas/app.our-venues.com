@@ -55,6 +55,8 @@ import {
   isLiveEventConfirmationRequired,
   liveEventStatus,
   setLiveEventItemStatus,
+  CHILD_GENDERS,
+  type ChildGender,
   type LocalizedText,
 } from "@/lib/celebrations";
 import {
@@ -148,6 +150,11 @@ function readLocalizedText(formData: FormData, name: string): LocalizedText | un
 // — required fields fall back to it) and isn't its own checkbox in the form;
 // `en`/`ru` come from checked `<input name="activeLanguages" value="en"|"ru">`
 // checkboxes (see CelebrationInfoForm.tsx).
+function readChildGender(formData: FormData): ChildGender | undefined {
+  const value = String(formData.get("childGender") ?? "");
+  return CHILD_GENDERS.includes(value as ChildGender) ? (value as ChildGender) : undefined;
+}
+
 function readActiveLanguages(formData: FormData): AppLocale[] {
   const extra = formData
     .getAll("activeLanguages")
@@ -194,6 +201,8 @@ export async function updateCelebrationInfoAction(
     showReservation: formData.get("showReservation") === "on",
     isSitePublic: formData.get("isSitePublic") === "on",
     isConfirmationRequiredOnLiveEvents: formData.get("isConfirmationRequiredOnLiveEvents") === "on",
+    // Only a Christening has a child; anything else clears it.
+    childGender: before.type === "Christening" ? readChildGender(formData) : undefined,
   };
 
   // Both images are checked against the celebration's own cap and the
@@ -268,6 +277,7 @@ export async function updateCelebrationInfoAction(
       showReservation: before.showReservation ?? false,
       isSitePublic: before.isSitePublic ?? false,
       isConfirmationRequiredOnLiveEvents: isLiveEventConfirmationRequired(before),
+      childGender: before.childGender,
     }),
     dataTo: toLoggable(input),
   });

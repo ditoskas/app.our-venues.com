@@ -64,6 +64,7 @@ Returns the public-facing content for one celebration.
 {
   "guid": "3fe69f43-ef7c-4aef-9ba1-0e68275e0d98",
   "type": "Marriage",
+  "childGender": null,
   "activeLanguages": ["el", "en", "ru"],
   "celebrationInfo": {
     "title": "Dimitris & Maria Marriage",
@@ -128,6 +129,11 @@ language that hasn't been filled in yet on the admin side. `el` is the
 primary language and, in practice, the one most likely to be set.
 Everything else on this response (including `celebrationInfo.title`) is
 single-language, as entered in the admin.
+
+**`childGender`** (top-level): `"Boy"`, `"Girl"` or `null` — only ever set for
+a Christening (the admin's Celebration Info tab); always `null` for a
+Marriage. The frontend picks the site's palette from it (boy / girl / neutral
+christening; its CLAUDE.md "Theme").
 
 **`activeLanguages`** (top-level, next to `guid`/`type`) is the
 celebration's own "Active Languages" setting (see `CLAUDE.md`
