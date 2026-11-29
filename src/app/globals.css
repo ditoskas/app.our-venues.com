@@ -35,3 +35,32 @@ body {
     @apply w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-accent;
   }
 }
+
+/* Wide admin tables scroll sideways inside their overflow-x-auto box; the
+   last column (the row actions) stays pinned to the right edge so it can be
+   reached on a phone without scrolling across every row. Opt-in: add
+   `data-table` to a <table> whose last column is its actions. */
+.data-table th:last-child,
+.data-table td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background-color: var(--surface);
+  box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.15);
+}
+.data-table thead th:last-child {
+  background-color: color-mix(in srgb, var(--accent-soft) 40%, var(--surface));
+}
+
+/* Phones: a row with many actions (e.g. a guest's invite buttons) would make
+   the pinned column fill the screen — cap its width and wrap the icons. */
+@media (max-width: 639px) {
+  .data-table td:last-child {
+    max-width: 8.5rem;
+  }
+  .data-table td:last-child > div {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0.75rem;
+  }
+}

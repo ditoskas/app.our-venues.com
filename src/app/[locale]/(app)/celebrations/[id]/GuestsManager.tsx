@@ -106,7 +106,7 @@ export default function GuestsManager({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[1100px] text-sm">
+          <table className="data-table w-full min-w-[1100px] text-sm">
             <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
               <tr>
                 <th className="px-4 py-3">{t("table.name")}</th>

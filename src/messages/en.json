@@ -7,6 +7,8 @@
     "celebrationStorageQuotaExceeded": "Not enough storage space for this celebration: {used} of its {quota} used, this upload needs {incoming}. Remove some images or raise the celebration's quota."
   },
   "nav": {
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
     "users": "Users",
     "celebrations": "Celebrations",
     "professionals": "Professionals",

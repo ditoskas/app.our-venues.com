@@ -20,8 +20,8 @@ export default function CelebrationTabsNav({ celebrationId }: { celebrationId: s
   const base = `/celebrations/${celebrationId}`;
 
   return (
-    <nav className="border-b border-border">
-      <ul className="flex gap-6">
+    <nav className="-mx-4 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">
+      <ul className="flex gap-6 whitespace-nowrap">
         {TABS.map((tab) => {
           const href = tab.segment ? `${base}/${tab.segment}` : base;
           const isActive = pathname === href;

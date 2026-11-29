@@ -1875,6 +1875,19 @@ domains by `deployments/deployment-our-venues-celebration-site.yml` — the full
 
 ## Conventions
 
+- **Mobile (≥ 360px wide must work, no page-level horizontal scroll)**:
+  - `Navbar.tsx` shows the links + user menu inline from `md`; below it a menu
+    button opens a panel with the same links, Profile and Logout (it closes
+    on navigation — its open state is tied to the pathname it was opened on).
+  - `PageHeader` wraps: title + action on one row, the `middle` (search) on its
+    own row below on phones; long titles wrap.
+  - Wide tables sit in an `overflow-x-auto` box with a `min-w-[…]`; give the
+    `<table>` the **`data-table`** class when its last column is the row
+    actions — that column then stays pinned to the right edge (globals.css),
+    and on phones it's capped in width with the icons wrapping. Not for
+    tables whose last column is data (e.g. log actions).
+  - Tab bars that can be wider than a phone scroll sideways
+    (`CelebrationTabsNav`); `FormDialog` keeps 1rem side margins on phones.
 - App Router only; no `pages/` directory.
 - Client components only where interactivity is needed (e.g. `Navbar.tsx`
   for active-route highlighting) — pages default to server components.
