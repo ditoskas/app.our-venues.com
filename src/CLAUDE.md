@@ -1638,7 +1638,10 @@ fields in Celebration Info shown only for a Christening. The name replaces the
 parents' names wherever the site says who the celebration is about (headers,
 monogram, link preview, the invitation message's `{couple}`):
 `celebrationDisplayName()` server-side, `celebrationNames()` in the frontend;
-the parents' names until it's set. The gender is a select (`CelebrationInfoForm` gets `celebrationType`); the action only
+the parents' names until it's set. `Celebration.godparentInfo` (a
+translatable `LocalizedText`, textarea, Christening only) is free text about
+the godparent(s), returned in `celebrationInfo` and shown in its own section
+on the invitation page and the archive. The gender is a select (`CelebrationInfoForm` gets `celebrationType`); the action only
 keeps it for a Christening and clears it otherwise. The public celebration
 route returns it top-level (`null` for a Marriage or unset), and the frontend
 picks the site palette from it: boy / girl / neutral christening (frontend

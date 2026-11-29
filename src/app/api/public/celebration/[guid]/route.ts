@@ -84,6 +84,8 @@ export async function GET(
       headline: localized(celebration.headline),
       quote: localized(celebration.quote),
       countdownParagraph: localized(celebration.countdownParagraph),
+      // Christening only (all-null for a Marriage): about the godparent(s).
+      godparentInfo: localized(celebration.type === "Christening" ? celebration.godparentInfo : undefined),
       heroBackgroundUrl: celebration.heroBackgroundFilename
         ? `/api/public/celebration/${guid}/hero-background`
         : null,

@@ -27,6 +27,10 @@ export const CHRISTENING_ALEXANDROS: CelebrationSeed = {
   info: {
     childName: "Alexandros",
     childGender: "Boy",
+    godparentInfo: {
+      el: "Νονός: Νίκος Παπαδόπουλος\nΚουμπάρος των γονιών από τα φοιτητικά τους χρόνια.",
+      en: "Godfather: Nikos Papadopoulos\nThe parents' best man since their student days.",
+    },
     celebrationDate: new Date(Date.UTC(2027, 3, 25)),
     headline: {
       el: "Η Βάπτιση του Αλέξανδρου",

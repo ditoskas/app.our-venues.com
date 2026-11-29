@@ -337,6 +337,8 @@
       "showMaxGuests": "Show max guests",
       "showSeating": "Show Seating",
       "showLive": "Show Live",
+      "godparentInfo": "Godparent (godfather / godmother)",
+      "godparentInfoHint": "A few words about the godparent — shown on the invitation page. Can be several lines.",
       "childName": "Child's Name",
       "childNameHint": "Shown on the site instead of the parents' names.",
       "childNamePlaceholder": "e.g. Alexandros",

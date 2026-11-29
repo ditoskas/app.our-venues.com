@@ -15,6 +15,7 @@ export interface CelebrationInfoValues {
   headline?: LocalizedText;
   quote?: LocalizedText;
   countdownParagraph?: LocalizedText;
+  godparentInfo?: LocalizedText;
   activeLanguages: AppLocale[];
   maxGuestsPerInvitation?: number;
   showMaxGuests: boolean;
@@ -171,6 +172,19 @@ export default function CelebrationInfoForm({
         defaultValue={initialValues.countdownParagraph}
         activeLanguages={activeLanguages}
       />
+
+      {/* Christening only: shown on the site's invitation page. */}
+      {celebrationType === "Christening" && (
+        <LocalizedField
+          name="godparentInfo"
+          label={tInfo("godparentInfo")}
+          hint={tInfo("godparentInfoHint")}
+          multiline
+          rows={4}
+          defaultValue={initialValues.godparentInfo}
+          activeLanguages={activeLanguages}
+        />
+      )}
 
       <Field label={tInfo("heroBackground")} hint={tInfo("heroBackgroundHint")}>
         {heroBackgroundUrl && (

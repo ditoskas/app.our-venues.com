@@ -242,6 +242,8 @@ export interface Celebration {
   headline?: LocalizedText;
   quote?: LocalizedText;
   countdownParagraph?: LocalizedText;
+  // Christening only: free text about the godparent(s), translatable.
+  godparentInfo?: LocalizedText;
   heroBackgroundFilename?: string;
   invitationFilename?: string;
   activeLanguages?: AppLocale[];
@@ -331,6 +333,7 @@ export interface CelebrationInfoInput {
   headline?: LocalizedText;
   quote?: LocalizedText;
   countdownParagraph?: LocalizedText;
+  godparentInfo?: LocalizedText; // only kept on a Christening
   activeLanguages: AppLocale[];
   maxGuestsPerInvitation?: number;
   showMaxGuests: boolean;
@@ -430,7 +433,7 @@ export async function updateCelebrationInfo(
     isConfirmationRequiredOnLiveEvents: input.isConfirmationRequiredOnLiveEvents,
   };
   const unset: Partial<Record<
-    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation" | "childGender" | "childName",
+    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation" | "childGender" | "childName" | "godparentInfo",
     ""
   >> = {};
 
@@ -450,6 +453,8 @@ export async function updateCelebrationInfo(
 
   if (input.countdownParagraph) set.countdownParagraph = input.countdownParagraph;
   else unset.countdownParagraph = "";
+  if (input.godparentInfo) set.godparentInfo = input.godparentInfo;
+  else unset.godparentInfo = "";
 
   if (input.maxGuestsPerInvitation !== undefined) set.maxGuestsPerInvitation = input.maxGuestsPerInvitation;
   else unset.maxGuestsPerInvitation = "";

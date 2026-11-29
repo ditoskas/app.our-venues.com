@@ -21,6 +21,7 @@ export default async function CelebrationInfoTabPage({
     headline: celebration.headline,
     quote: celebration.quote,
     countdownParagraph: celebration.countdownParagraph,
+    godparentInfo: celebration.godparentInfo,
     activeLanguages: getActiveLanguages(celebration),
     maxGuestsPerInvitation: celebration.maxGuestsPerInvitation,
     showMaxGuests: celebration.showMaxGuests ?? false,

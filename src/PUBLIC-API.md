@@ -140,6 +140,11 @@ christening; its CLAUDE.md "Theme").
 Celebration Info tab), `null` for a Marriage or when unset. When set, the site
 shows it instead of the parents' names (`coupleInfo` still has the parents).
 
+**`celebrationInfo.godparentInfo`**: Christening only — free text about the
+godparent(s), a `LocalizedText` like `headline` (all locales `null` for a
+Marriage or when unset). May contain line breaks; the invitation page shows
+it in its own section.
+
 **`activeLanguages`** (top-level, next to `guid`/`type`) is the
 celebration's own "Active Languages" setting (see `CLAUDE.md`
 "Celebrations" → "Translatable fields" → "Active Languages") — the list of

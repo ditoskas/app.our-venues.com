@@ -29,6 +29,7 @@ export interface CelebrationSeed {
   info?: {
     childName?: string; // Christening only
     childGender?: ChildGender; // Christening only
+    godparentInfo?: LocalizedText; // Christening only
     celebrationDate?: Date;
     headline?: LocalizedText;
     quote?: LocalizedText;
