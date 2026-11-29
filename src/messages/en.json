@@ -302,6 +302,7 @@
       "events": "Events",
       "liveEvents": "Live Events",
       "guests": "Guests",
+      "todos": "Todo",
       "domain": "Domain"
     },
     "info": {
@@ -499,6 +500,46 @@
         "tableOptionNoMax": "{code} ({reserved} seats)",
         "save": "Save assignments",
         "saving": "Saving…"
+      }
+    },
+    "todos": {
+      "add": "Add todo",
+      "newTitle": "New todo",
+      "editTitle": "Edit todo",
+      "empty": "No todos yet.",
+      "markCompleted": "Mark as completed",
+      "markOpen": "Mark as not completed",
+      "hideCompleted": "Hide completed ({count})",
+      "allCompleted": "All todos are completed.",
+      "openStandalone": "Open todo list page",
+      "standalone": {
+        "title": "Todo list",
+        "openAdmin": "Open in admin"
+      },
+      "table": {
+        "title": "Title",
+        "description": "Description",
+        "scheduleAt": "Scheduled",
+        "completedAt": "Completed"
+      },
+      "form": {
+        "title": "Title",
+        "description": "Description",
+        "scheduleAt": "Scheduled at",
+        "completed": "Completed",
+        "pickDate": "Pick date and time",
+        "invalidDateTime": "Enter a valid date as dd/mm/yyyy hh:mm.",
+        "createSubmit": "Add todo",
+        "saveSubmit": "Save changes",
+        "saving": "Saving…"
+      },
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete?",
+      "confirmAction": "Confirm",
+      "cancel": "Cancel",
+      "errors": {
+        "titleRequired": "Title is required."
       }
     },
     "edit": "Edit",

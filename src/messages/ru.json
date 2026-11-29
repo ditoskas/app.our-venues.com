@@ -302,6 +302,7 @@
       "events": "Мероприятия",
       "liveEvents": "Прямой эфир",
       "guests": "Гости",
+      "todos": "Задачи",
       "domain": "Домен"
     },
     "info": {
@@ -499,6 +500,46 @@
         "tableOptionNoMax": "{code} ({reserved} мест)",
         "save": "Сохранить назначения",
         "saving": "Сохранение…"
+      }
+    },
+    "todos": {
+      "add": "Добавить задачу",
+      "newTitle": "Новая задача",
+      "editTitle": "Редактировать задачу",
+      "empty": "Задач пока нет.",
+      "markCompleted": "Отметить как выполненную",
+      "markOpen": "Отметить как невыполненную",
+      "hideCompleted": "Скрыть выполненные ({count})",
+      "allCompleted": "Все задачи выполнены.",
+      "openStandalone": "Открыть страницу задач",
+      "standalone": {
+        "title": "Список задач",
+        "openAdmin": "Открыть в админке"
+      },
+      "table": {
+        "title": "Название",
+        "description": "Описание",
+        "scheduleAt": "Запланировано",
+        "completedAt": "Выполнено"
+      },
+      "form": {
+        "title": "Название",
+        "description": "Описание",
+        "scheduleAt": "Запланировано на",
+        "completed": "Выполнено",
+        "pickDate": "Выбрать дату и время",
+        "invalidDateTime": "Введите дату в формате дд/мм/гггг чч:мм.",
+        "createSubmit": "Добавить задачу",
+        "saveSubmit": "Сохранить изменения",
+        "saving": "Сохранение…"
+      },
+      "edit": "Редактировать",
+      "delete": "Удалить",
+      "deleteConfirm": "Удалить?",
+      "confirmAction": "Подтвердить",
+      "cancel": "Отмена",
+      "errors": {
+        "titleRequired": "Название обязательно."
       }
     },
     "edit": "Изменить",

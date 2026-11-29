@@ -1184,6 +1184,45 @@ it or just start real from day one.
     email rather than by the admin-only guest `id`. It calls the same
     `updateGuestItem()` this tab's own save action uses, so both paths
     share one source of truth for how a guest record gets rewritten.
+- **Todo** (`todos/page.tsx` + `TodosManager.tsx` + `TodoItemForm.tsx` +
+  `DeleteTodoItemButton.tsx`) — the celebration's internal planning
+  checklist, `todos: TodoItem[]` on the document: `id`, `title` (required),
+  optional `description`, `scheduleAt`, `completedAt` (unset = open).
+  Admin-only — not on the public API — so `title`/`description` are plain
+  strings, not `LocalizedText`. Same read-modify-write list helpers
+  (`addTodoItem()`/`updateTodoItem()`/`deleteTodoItem()`) and
+  `assertTabAccess()` actions as the other list tabs.
+  - **Dates are always `dd/mm/yyyy hh:mm` (24h)**, in every UI language
+    (`todoDates.ts`). `scheduleAt` is entered through `DateTimeInput.tsx`
+    — a masked text field, not a visible `datetime-local` (which follows
+    the browser locale, i.e. mm/dd for en-US); an invisible native input is
+    kept only so the calendar icon can open the browser's picker
+    (`showPicker()`). It submits `"YYYY-MM-DDTHH:mm"` in a hidden input and
+    blocks submit (`setCustomValidity`) on a half-typed/impossible date.
+    Stored as that wall-clock time **in UTC** (`parseOptionalDateTime()`
+    appends `Z`) and shown back the same way — no zone shift.
+    `completedAt` is a real instant, shown in the browser's zone, so it
+    renders only after hydration (`useIsClient()` in `TodosManager.tsx`).
+  - `completedAt` is never typed in: the form's "Completed" checkbox and
+    the table's per-row checkbox (`setTodoCompletedAction()`) stamp it with
+    the current time, keep an existing stamp on re-save, and clear it on
+    uncheck. Completed rows render struck through. (The row checkbox *is*
+    the quick-complete action — no separate action-column button, by
+    request.)
+  - **Sorting/filtering are client-side** in `TodosManager.tsx`: every data
+    column header toggles asc/desc (default: `scheduleAt` ascending; empty
+    values always last), and a "Hide completed (n)" checkbox. Neither is
+    persisted.
+  - **Standalone page** `app/[locale]/todos/[id]/page.tsx` (`/todos/{id}`,
+    linked from the tab's "Open todo list page") — the same `TodosManager`
+    with no navbar/tabs, phone-friendly, like the door check-in page but
+    using the normal admin login (proxy.ts redirects to `/login?redirect=`
+    and back) and `requireCelebrationAccess()`, so the same roles/ownership
+    apply. Because the list lives on two routes, the create/update actions
+    **don't `redirect()`** like other tabs — they return `{ done: true }`
+    (the form's `onDone` closes the dialog) and `revalidateTodos()`
+    refreshes both paths. `serializeTodos()` (`todoItems.ts`) is shared by
+    both pages.
 
 ## Subscription Packages
 
