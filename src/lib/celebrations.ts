@@ -230,7 +230,38 @@ export interface Celebration {
   // professional's total. Either way its files also count toward that
   // total, which is enforced separately (lib/uploads.ts assertStorageQuota).
   storageQuotaMB?: number;
+  // Archiving (see CLAUDE.md "Archiving"). archiveRequestedAt is set by the
+  // app when someone clicks Archive and locks the celebration from then on;
+  // the worker (worker.app-our-venues.com) sets archivedAt + archiveKey +
+  // archiveSizeBytes when the zip is ready, archiveError when an attempt
+  // fails, and s3PurgedAt when it deleted the files (and the zip) after the
+  // retention period.
+  archiveRequestedAt?: Date;
+  archiveRequestedBy?: string;
+  archivedAt?: Date;
+  archiveKey?: string;
+  archiveSizeBytes?: number;
+  archiveError?: string;
+  s3PurgedAt?: Date;
   createdAt: Date;
+}
+
+// Archived, or being archived: no more changes from the admin or the public
+// site (RSVPs, check-ins, live photos). Only viewing and downloading remain.
+export function isCelebrationLocked(
+  celebration: Pick<Celebration, "archiveRequestedAt" | "archivedAt">
+): boolean {
+  return !!(celebration.archiveRequestedAt || celebration.archivedAt);
+}
+
+export type ArchiveStatus = "none" | "pending" | "failed" | "archived" | "purged";
+
+export function archiveStatus(celebration: Celebration): ArchiveStatus {
+  if (celebration.s3PurgedAt) return "purged";
+  if (celebration.archivedAt) return "archived";
+  if (celebration.archiveError) return "failed";
+  if (celebration.archiveRequestedAt) return "pending";
+  return "none";
 }
 
 export interface CelebrationInput {
@@ -604,6 +635,27 @@ export async function deleteLiveEventItem(id: string, itemId: string): Promise<v
   const celebration = await getCelebrationById(id);
   const liveEvents = (celebration?.liveEvents ?? []).filter((item) => item.id !== itemId);
   await setCelebrationLiveEvents(id, liveEvents);
+}
+
+// Starts archiving: sets archiveRequestedAt once (atomic, so two clicks
+// can't both win) and clears a previous attempt's error. Returns false if the
+// celebration was already requested/archived (a retry after a failure just
+// re-enqueues the job; see archiveCelebrationAction).
+export async function requestCelebrationArchive(id: string, userId: string): Promise<boolean> {
+  const col = await celebrationsCollection();
+  const res = await col.updateOne(
+    { _id: new ObjectId(id), archiveRequestedAt: { $exists: false }, archivedAt: { $exists: false } },
+    { $set: { archiveRequestedAt: new Date(), archiveRequestedBy: userId } }
+  );
+  return res.modifiedCount === 1;
+}
+
+export async function setCelebrationArchiveError(id: string, error: string | null): Promise<void> {
+  const col = await celebrationsCollection();
+  await col.updateOne(
+    { _id: new ObjectId(id) },
+    error === null ? { $unset: { archiveError: "" } } : { $set: { archiveError: error } }
+  );
 }
 
 export async function deleteCelebration(id: string): Promise<void> {

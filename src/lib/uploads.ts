@@ -482,3 +482,14 @@ export async function deleteCelebrationUploads(
 ): Promise<void> {
   await deletePrefix(celebrationPrefix(professionalId, celebrationId));
 }
+
+// Archive zips live outside the professional's prefix (they never count
+// toward the storage quota): archives/<celebrationId>/archive.zip, written by
+// the worker (worker.app-our-venues.com). Keep in sync with its StorageKeys.
+export function celebrationArchivePrefix(celebrationId: string): string {
+  return `archives/${celebrationId}/`;
+}
+
+export async function deleteCelebrationArchive(celebrationId: string): Promise<void> {
+  await deletePrefix(celebrationArchivePrefix(celebrationId));
+}

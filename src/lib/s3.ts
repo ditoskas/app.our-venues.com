@@ -69,6 +69,17 @@ export async function getObject(key: string): Promise<Buffer> {
   return Buffer.from(await res.Body.transformToByteArray());
 }
 
+// For large files (archive zips): the body as a web stream, without
+// buffering it in memory, plus its size when S3 reports it.
+export async function getObjectStream(
+  key: string
+): Promise<{ body: ReadableStream; contentLength?: number }> {
+  const { client, bucket } = s3();
+  const res = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+  if (!res.Body) throw new Error(`Empty body for S3 object "${key}"`);
+  return { body: res.Body.transformToWebStream(), contentLength: res.ContentLength };
+}
+
 export async function listObjects(prefix: string): Promise<_Object[]> {
   const { client, bucket } = s3();
   const objects: _Object[] = [];

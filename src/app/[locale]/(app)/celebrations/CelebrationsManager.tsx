@@ -9,10 +9,18 @@ import FormDialog from "@/components/FormDialog";
 import type { ProfessionalOption } from "@/components/ProfessionalPicker";
 import CelebrationForm from "./CelebrationForm";
 import DeleteCelebrationButton from "./DeleteCelebrationButton";
-import { createCelebrationAction, updateCelebrationAction, deleteCelebrationAction } from "./actions";
+import ArchiveCelebrationButton from "./ArchiveCelebrationButton";
+import { ArchiveDownloadLink, ArchiveStatusText } from "./ArchiveStatus";
+import {
+  archiveCelebrationAction,
+  createCelebrationAction,
+  deleteCelebrationAction,
+  updateCelebrationAction,
+} from "./actions";
 import type { Role } from "@/lib/users";
 import type { CelebrationType } from "@/lib/celebrations";
 import { formatMB } from "@/lib/plans";
+import type { ArchiveInfo } from "@/lib/archive";
 
 export interface SerializedSpouse {
   firstName: string;
@@ -40,6 +48,7 @@ export interface SerializedCelebration {
   husband: SerializedSpouse;
   wife: SerializedSpouse;
   storageQuotaMB?: number;
+  archive: ArchiveInfo;
   // Missing when the bucket couldn't be read (or for a Couple).
   storage?: CelebrationStorage;
 }
@@ -144,6 +153,7 @@ export default function CelebrationsManager({
                 <td className="px-4 py-3">
                   <div className="text-foreground">{c.title}</div>
                   <GuidCell guid={c.guid} />
+                  <ArchiveStatusText info={c.archive} />
                 </td>
                 <td className="px-4 py-3 text-muted">{tTypes(c.type)}</td>
                 <td className="px-4 py-3">
@@ -186,15 +196,28 @@ export default function CelebrationsManager({
                     >
                       <ExternalLink size={16} />
                     </a>
-                    <button
-                      type="button"
-                      onClick={() => setDialog({ mode: "edit", celebration: c })}
-                      title={t("edit")}
-                      aria-label={t("edit")}
-                      className="text-muted transition-colors hover:text-accent-dark"
-                    >
-                      <Pencil size={16} />
-                    </button>
+                    {c.archive.status === "archived" && (
+                      <ArchiveDownloadLink celebrationId={c._id} iconOnly />
+                    )}
+                    {/* Archived / being archived = read-only: no edit. */}
+                    {c.archive.status === "none" && (
+                      <button
+                        type="button"
+                        onClick={() => setDialog({ mode: "edit", celebration: c })}
+                        title={t("edit")}
+                        aria-label={t("edit")}
+                        className="text-muted transition-colors hover:text-accent-dark"
+                      >
+                        <Pencil size={16} />
+                      </button>
+                    )}
+                    {/* Root / the Professional archive; a Couple only downloads. */}
+                    {role !== "Couple" && (c.archive.status === "none" || c.archive.status === "failed") && (
+                      <ArchiveCelebrationButton
+                        action={archiveCelebrationAction.bind(null, c._id)}
+                        retry={c.archive.status === "failed"}
+                      />
+                    )}
                     <DeleteCelebrationButton
                       action={deleteCelebrationAction.bind(null, c._id)}
                     />
