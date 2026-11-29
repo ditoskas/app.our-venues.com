@@ -108,6 +108,9 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Our Venues}
+      # Background jobs (archiving) — the worker service below.
+      WORKER_URL: http://worker:8080
+      WORKER_API_KEY: ${WORKER_API_KEY:-dev-worker-key-change-me}
       # Bind mounts on Windows/Mac don't reliably propagate native file-change events into
       # the container, so `next dev` (Turbopack) never notices edits. WATCHPACK_POLLING
       # makes webpack (see dev:docker script) poll the filesystem for changes instead.
@@ -120,6 +123,48 @@ services:
       - ./src:/app
       - backend_node_modules:/app/node_modules # Named volume for node_modules
     command: sh -c "npm install && npm run dev:docker" # Run npm install first, then run the dev server (webpack + polling)
+
+  # Background-job worker (.NET + Hangfire) — sibling repo
+  # ../worker.app-our-venues.com, see CLAUDE.md "Archiving". Built from its
+  # production Dockerfile (no live reload: rebuild after a worker change with
+  # `docker compose up -d --build worker`). Same Mongo/S3/SMTP as the backend;
+  # Hangfire keeps its state in the "o-gamos-mas-hangfire" database.
+  # Dashboard: http://localhost:5080/hangfire (user admin / password below).
+  worker:
+    build:
+      context: ../worker.app-our-venues.com
+    container_name: o-gamos-mas-worker
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      s3:
+        condition: service_started
+    # Settings live in the worker's appsettings.json; these override them for
+    # this compose network (Section__Key = appsettings "Section": { "Key" }).
+    environment:
+      Mongo__ConnectionString: mongodb://admin:password@mongodb:27017/?authSource=admin
+      Mongo__Database: o-gamos-mas
+      S3__Bucket: ${S3_BUCKET:-o-gamos-mas}
+      S3__Region: ${S3_REGION:-us-east-1}
+      S3__Endpoint: ${S3_ENDPOINT-http://s3:9090}
+      S3__ForcePathStyle: ${S3_FORCE_PATH_STYLE:-true}
+      S3__AccessKeyId: ${S3_ACCESS_KEY_ID:-local}
+      S3__SecretAccessKey: ${S3_SECRET_ACCESS_KEY:-local}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Secure: ${SMTP_SECURE:-false}
+      Smtp__User: ${SMTP_USER:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__FromEmail: ${SMTP_FROM_EMAIL:-}
+      Smtp__FromName: ${SMTP_FROM_NAME:-Our Venues}
+      Worker__ApiKey: ${WORKER_API_KEY:-dev-worker-key-change-me}
+      Worker__PublicAppOrigin: http://localhost:3000
+      Hangfire__DashboardPassword: ${HANGFIRE_DASHBOARD_PASSWORD:-admin}
+    ports:
+      - "5080:8080"
+    networks:
+      - o-gamos-mas-network
 
   # Frontend Service (Vite + React, public site) — lives in a sibling repo,
   # see CLAUDE.md "Frontend". Runs the Vite dev server (Dockerfile.dev) with

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCelebrationByGuid, updateGuestItem, type GuestItem } from "@/lib/celebrations";
+import { getCelebrationByGuid, isCelebrationLocked, updateGuestItem, type GuestItem } from "@/lib/celebrations";
 import { logAction } from "@/lib/logActions";
 import { samePhone } from "@/lib/invitationMessage";
 
@@ -35,6 +35,10 @@ export async function GET(request: Request) {
   }
   if (!celebration.celebrationDate || celebration.celebrationDate.getTime() <= Date.now()) {
     return NextResponse.json({ error: "Celebration not found" }, { status: 404 });
+  }
+  // Archived celebrations are read-only (CLAUDE.md "Archiving").
+  if (isCelebrationLocked(celebration)) {
+    return NextResponse.json({ error: "archived" }, { status: 409 });
   }
 
   const guest = (celebration.guests ?? []).find(

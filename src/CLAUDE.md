@@ -1593,6 +1593,42 @@ Recovered from uncommitted work in the old location (backup branch
   guest's own table. The frontend's Reception Seating page (behind
   `showSeating`) uses both.
 
+## Archiving
+
+Root or the owning Professional archive a celebration from the list (Archive
+icon, inline confirm). It becomes **read-only for good** and a zip of it is
+built by the **worker** — sibling repo `../worker.app-our-venues.com` (.NET 10
++ Hangfire, read its CLAUDE.md).
+
+- **Fields** (`lib/celebrations.ts`): the app sets `archiveRequestedAt`/
+  `archiveRequestedBy` (`requestCelebrationArchive`, atomic, once); the worker
+  sets `archivedAt`, `archiveKey`, `archiveSizeBytes`, `archiveError` (failed
+  attempt) and `s3PurgedAt`. `archiveStatus()` → none / pending / failed /
+  archived / purged; `lib/archive.ts` `archiveInfo()` formats it for the UI.
+- **Lock**: `isCelebrationLocked()` = requested or archived. Enforced in
+  `assertTabAccess()` (every tab action) and `updateCelebrationAction`
+  (`celebrations.errors.archived`), and in the public write routes —
+  reservations/confirm, live-events POST, check-in sync answer **409
+  `{error:"archived"}`**. The view page shows `ArchiveBanner` and wraps the
+  tabs in a disabled `<fieldset>`. Delete still works (also removes the zip).
+- **Trigger**: `archiveCelebrationAction` → `lib/worker.ts`
+  `enqueueArchiveJob()` → `POST {WORKER_URL}/jobs/archive/{id}` with
+  `X-Api-Key: WORKER_API_KEY`. Worker down/unset → `archiveError` is set and
+  the button turns into "Retry" (same action re-enqueues).
+- **Result**: `archives/<cid>/archive.zip` in the bucket (outside the
+  professional's prefix — not counted in quota): `index.html` (static,
+  display-only copy of the public site, all active languages, works offline)
+  + `files/…` (the celebration's S3 files). The worker emails the couple and
+  the professional a link to the admin page; `GET /api/celebrations/[id]/
+  archive` streams the zip to anyone who can access the celebration.
+- **Retention**: the worker's daily job deletes the celebration's S3 files
+  and the zip `ARCHIVE_RETENTION_DAYS` (30) after `archivedAt` and sets
+  `s3PurgedAt`; the document stays. The app's `ARCHIVE_RETENTION_DAYS` only
+  feeds the date shown in the list — keep it equal to the worker's
+  `Archive:RetentionDays`.
+- **Env**: `WORKER_URL`, `WORKER_API_KEY`, `ARCHIVE_RETENTION_DAYS` (see
+  `.env.local.example`); docker-compose runs the `worker` service on :5080.
+
 ## Data migrations
 
 `lib/migrations/` — ordered, run-once changes to **existing** data (the
@@ -1728,6 +1764,11 @@ domains by `deployments/deployment-our-venues-celebration-site.yml` — the full
   work any other way) pointing at `http://localhost:3000/api`, since the
   built JS runs in the visitor's browser on the host, not inside the
   Docker network, so it reaches the backend via its host-mapped port.
+- `worker` — the sibling `worker.app-our-venues.com` repo (.NET + Hangfire,
+  see "Archiving"), built from its Dockerfile, host port `5080`
+  (`/hangfire` dashboard: admin / admin). Settings come from its
+  appsettings.json, overridden here with `Section__Key` env vars. Rebuild
+  after worker changes: `docker compose up -d --build worker`.
 - `docker compose up -d --build` to start; `MONGODB_URI`/`MONGODB_DB`/
   `SESSION_SECRET`/`S3_*` are injected via compose, so no
   `.env.local` is needed in this mode.

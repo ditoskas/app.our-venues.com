@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
-import { addLiveEventItem, getCelebrationById } from "@/lib/celebrations";
+import { addLiveEventItem, getCelebrationById, isCelebrationLocked } from "@/lib/celebrations";
 import { saveLiveEventImage, StorageQuotaExceededError } from "@/lib/uploads";
 import { logAction } from "@/lib/logActions";
 import { bearerToken, verifyGuestToken } from "@/lib/guestAccess";
@@ -31,6 +31,8 @@ export async function POST(request: Request) {
   const celebration = await getCelebrationById(claims.celebrationId);
   const guest = celebration?.guests?.find((g) => g.id === claims.guestId);
   if (!celebration || !guest) return json({ error: "Unauthorized" }, 401);
+  // Archived celebrations are read-only (CLAUDE.md "Archiving").
+  if (isCelebrationLocked(celebration)) return json({ error: "archived" }, 409);
 
   let form: FormData;
   try {

@@ -32,6 +32,14 @@ if you know its guid. Every route below returns a generic 404 for "no such
 guid" and (on the confirm endpoint) "not currently eligible", so a caller
 can never distinguish those cases from the outside.
 
+## Archived celebrations
+
+Once a celebration is archived (or being archived — see CLAUDE.md
+"Archiving"), every write is refused with **409 `{ "error": "archived" }`**:
+`POST /api/public/reservations/confirm`, `POST /api/public/live-events` and
+`POST /api/public/checkin/{guid}/sync`. Reads keep working until the
+celebration's files are deleted (images then 404).
+
 ## CORS
 
 `next.config.ts` sets `Access-Control-Allow-Origin: *` (methods `GET, POST,

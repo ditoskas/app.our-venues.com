@@ -1,4 +1,5 @@
 import { listCelebrations } from "@/lib/celebrations";
+import { archiveInfo } from "@/lib/archive";
 import { getStorageBreakdown, type StorageBreakdown } from "@/lib/uploads";
 import { BYTES_PER_MB } from "@/lib/plans";
 import { listProfessionals } from "@/lib/professionals";
@@ -47,6 +48,7 @@ export default async function CelebrationsPage() {
       husband: c.husband,
       wife: c.wife,
       storageQuotaMB: c.storageQuotaMB,
+      archive: archiveInfo(c),
       storage: breakdown && {
         usedBytes: breakdown.byCelebration[id] ?? 0,
         quotaBytes: c.storageQuotaMB !== undefined ? c.storageQuotaMB * BYTES_PER_MB : undefined,

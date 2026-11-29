@@ -9,12 +9,16 @@ import {
   createCelebration,
   deleteCelebration,
   getCelebrationById,
+  isCelebrationLocked,
+  requestCelebrationArchive,
+  setCelebrationArchiveError,
   updateCelebration,
   type Celebration,
   type CelebrationInput,
   type CelebrationType,
 } from "@/lib/celebrations";
-import { deleteCelebrationUploads } from "@/lib/uploads";
+import { deleteCelebrationArchive, deleteCelebrationUploads } from "@/lib/uploads";
+import { enqueueArchiveJob } from "@/lib/worker";
 import { getProfessionalById } from "@/lib/professionals";
 import { storageQuotaMB as professionalQuotaMB } from "@/lib/plans";
 import { logAction } from "@/lib/logActions";
@@ -191,6 +195,7 @@ export async function updateCelebrationAction(
 
   const access = await assertAccess(before);
   if ("error" in access) return { error: access.error };
+  if (isCelebrationLocked(before)) return { error: t("archived") };
 
   const parsed = readCelebrationForm(formData);
   if ("error" in parsed) return { error: t("required") };
@@ -256,6 +261,7 @@ export async function deleteCelebrationAction(id: string): Promise<void> {
 
   await deleteCelebration(id);
   await deleteCelebrationUploads(celebration.professionalId, id);
+  await deleteCelebrationArchive(id);
   await deleteCelebrationSubdomain(id);
 
   await logAction({
@@ -267,4 +273,47 @@ export async function deleteCelebrationAction(id: string): Promise<void> {
   });
 
   revalidatePath("/celebrations");
+}
+
+// Archive (Root / the owning Professional — not the Couple): locks the
+// celebration (archiveRequestedAt) and asks the worker to build the zip. The
+// worker sets archivedAt and emails the couple + professional a link. Also
+// the retry after a failed attempt (archiveError set): same call, it just
+// re-enqueues. See CLAUDE.md "Archiving".
+export async function archiveCelebrationAction(id: string): Promise<CelebrationFormState> {
+  const t = await getTranslations("celebrations.errors");
+  const celebration = await getCelebrationById(id);
+  if (!celebration) return { error: t("notFound") };
+
+  const access = await assertAccess(celebration);
+  if ("error" in access) return { error: access.error };
+  if (access.user.role === "Couple") return { error: t("forbidden") };
+  if (celebration.archivedAt) return {};
+
+  const actorId = (await getCurrentUserId()) ?? "system";
+  const isFirstRequest = await requestCelebrationArchive(id, actorId);
+  // Already requested and not failed: the job is queued or running.
+  if (!isFirstRequest && !celebration.archiveError) return {};
+
+  await setCelebrationArchiveError(id, null);
+  try {
+    await enqueueArchiveJob(id);
+  } catch (error) {
+    // Stays locked (archiveRequestedAt) with the error shown, so the next
+    // click retries.
+    await setCelebrationArchiveError(id, (error as Error).message);
+    revalidatePath("/celebrations");
+    return { error: t("archiveUnavailable") };
+  }
+
+  await logAction({
+    userId: actorId,
+    type: "warning",
+    category: "Celebrations",
+    message: `${isFirstRequest ? "Archived" : "Retried archiving"} celebration "${celebration.title}"`,
+  });
+
+  revalidatePath("/celebrations");
+  revalidatePath(`/celebrations/${id}`);
+  return {};
 }

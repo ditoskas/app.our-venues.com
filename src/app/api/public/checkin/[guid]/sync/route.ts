@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCelebrationByGuid, getCelebrationById } from "@/lib/celebrations";
+import { getCelebrationByGuid, getCelebrationById, isCelebrationLocked } from "@/lib/celebrations";
 import { applyCheckins, authorizeCheckin, checkinSnapshot, parseCheckinRecords } from "@/lib/checkin";
 import { logAction } from "@/lib/logActions";
 
@@ -19,6 +19,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ gui
   if (!celebration) return json({ error: "Not found" }, 404);
   const actor = await authorizeCheckin(request, celebration);
   if (!actor) return json({ error: "Unauthorized" }, 401);
+  // Archived celebrations are read-only (CLAUDE.md "Archiving").
+  if (isCelebrationLocked(celebration)) return json({ error: "archived" }, 409);
 
   let body: unknown;
   try {

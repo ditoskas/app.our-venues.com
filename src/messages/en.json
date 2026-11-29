@@ -574,6 +574,17 @@
       "storageQuotaPlaceholder": "No own limit",
       "storageQuotaHint": "Max space this celebration's images can use. Leave empty to share the professional's total. Uploads always count toward that total too."
     },
+    "archive": {
+      "archive": "Archive",
+      "retry": "Retry archiving",
+      "confirm": "Archive? The celebration becomes read-only for good, and a zip of it is emailed to the couple and the professional.",
+      "pending": "Archiving…",
+      "failed": "Archiving failed",
+      "archived": "Archived {date} · files deleted {deletesOn}",
+      "purged": "Archived {date} · files deleted",
+      "download": "Download archive",
+      "readOnly": "This celebration is archived and read-only."
+    },
     "errors": {
       "required": "Title, type, professional, and both spouses' first/last name are required.",
       "professionalRequired": "Select a professional.",
@@ -583,7 +594,9 @@
       "forbidden": "You don't have access to this page.",
       "subdomainClash": "This change clashes with another celebration's reservation of the subdomain \"{label}\". Change the subdomain first.",
       "storageQuotaInvalid": "Storage quota must be a whole number of MB (at least 1).",
-      "storageQuotaTooLarge": "A celebration's storage quota can't exceed the professional's total ({quota})."
+      "storageQuotaTooLarge": "A celebration's storage quota can't exceed the professional's total ({quota}).",
+      "archived": "This celebration is archived and can no longer be changed.",
+      "archiveUnavailable": "The archive service is unavailable right now. Try again in a few minutes."
     },
     "domain": {
       "permanentTitle": "Permanent link",

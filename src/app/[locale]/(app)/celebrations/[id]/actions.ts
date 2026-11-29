@@ -51,6 +51,7 @@ import {
   type SeatingLayoutElement,
   updateEventSeatingLayout,
   updateGuestTableAssignments,
+  isCelebrationLocked,
   type LocalizedText,
 } from "@/lib/celebrations";
 import {
@@ -96,6 +97,10 @@ async function assertTabAccess(celebration: Celebration): Promise<{ error: strin
   const user = await getCurrentUser();
   if (!user || !canAccessCelebration(user, celebration)) {
     return { error: t("forbidden") };
+  }
+  // Archived (or being archived): read-only for everyone, Root included.
+  if (isCelebrationLocked(celebration)) {
+    return { error: t("archived") };
   }
   return { user };
 }
