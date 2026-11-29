@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Pencil, Phone, Smartphone, Mail } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import FormDialog from "@/components/FormDialog";
+import MobileCards from "@/components/MobileCards";
 import ProfessionalForm from "./ProfessionalForm";
 import DeleteProfessionalButton from "./DeleteProfessionalButton";
 import { formatMB, type ProfessionalPlan } from "@/lib/plans";
@@ -69,6 +70,56 @@ export default function ProfessionalsManager({
     );
   }, [professionals, query]);
 
+  // Shared by the desktop table and the mobile cards.
+  const logo = (p: SerializedProfessional) =>
+    p.logoFilename ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={`/api/professionals/${p._id}/logo`} alt="" className="h-8 w-8 shrink-0 rounded border border-border object-contain" />
+    ) : (
+      <span className="block h-8 w-8 shrink-0 rounded border border-dashed border-border" />
+    );
+
+  const contact = (p: SerializedProfessional) => (
+    <div className="flex flex-col gap-1 text-xs">
+      {p.phone && (
+        <a href={`tel:${p.phone}`} className="flex items-center gap-1.5 text-muted transition-colors hover:text-accent-dark">
+          <Phone size={12} />
+          {p.phone}
+        </a>
+      )}
+      {p.mobile && (
+        <a href={`tel:${p.mobile}`} className="flex items-center gap-1.5 text-muted transition-colors hover:text-accent-dark">
+          <Smartphone size={12} />
+          {p.mobile}
+        </a>
+      )}
+      {p.email && (
+        <a
+          href={`mailto:${p.email}`}
+          className="flex items-center gap-1.5 break-all text-muted transition-colors hover:text-accent-dark"
+        >
+          <Mail size={12} className="shrink-0" />
+          {p.email}
+        </a>
+      )}
+    </div>
+  );
+
+  const rowActions = (p: SerializedProfessional) => (
+    <div className="flex items-center justify-end gap-4">
+      <button
+        type="button"
+        onClick={() => setDialog({ mode: "edit", professional: p })}
+        title={t("edit")}
+        aria-label={t("edit")}
+        className="text-muted transition-colors hover:text-accent-dark"
+      >
+        <Pencil size={16} />
+      </button>
+      <DeleteProfessionalButton action={deleteProfessionalAction.bind(null, p._id)} />
+    </div>
+  );
+
   return (
     <div>
       <PageHeader
@@ -93,7 +144,23 @@ export default function ProfessionalsManager({
         }
       />
 
-      <div className="overflow-x-auto rounded-lg border border-border">
+      <MobileCards
+        items={filtered}
+        getKey={(p) => p._id}
+        title={(p) => (
+          <span className="flex items-center gap-3">
+            {logo(p)}
+            {p.companyName}
+          </span>
+        )}
+        subtitle={(p) => p.contactPerson}
+        fields={[
+          { label: t("table.communication"), render: contact, wide: true },
+          { label: t("table.storage"), render: (p) => <StorageCell professional={p} />, wide: true },
+        ]}
+        actions={rowActions}
+      />
+      <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
         <table className="data-table w-full min-w-[860px] text-sm">
           <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
             <tr>
@@ -108,70 +175,14 @@ export default function ProfessionalsManager({
           <tbody className="divide-y divide-border">
             {filtered.map((p) => (
               <tr key={p._id} className="odd:bg-surface even:bg-accent-soft/15">
-                <td className="px-4 py-3">
-                  {p.logoFilename ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`/api/professionals/${p._id}/logo`}
-                      alt=""
-                      className="h-8 w-8 rounded border border-border object-contain"
-                    />
-                  ) : (
-                    <span className="block h-8 w-8 rounded border border-dashed border-border" />
-                  )}
-                </td>
+                <td className="px-4 py-3">{logo(p)}</td>
                 <td className="px-4 py-3 text-foreground">{p.companyName}</td>
                 <td className="px-4 py-3 text-muted">{p.contactPerson}</td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-col gap-1 text-xs">
-                    {p.phone && (
-                      <a
-                        href={`tel:${p.phone}`}
-                        className="flex items-center gap-1.5 text-muted transition-colors hover:text-accent-dark"
-                      >
-                        <Phone size={12} />
-                        {p.phone}
-                      </a>
-                    )}
-                    {p.mobile && (
-                      <a
-                        href={`tel:${p.mobile}`}
-                        className="flex items-center gap-1.5 text-muted transition-colors hover:text-accent-dark"
-                      >
-                        <Smartphone size={12} />
-                        {p.mobile}
-                      </a>
-                    )}
-                    {p.email && (
-                      <a
-                        href={`mailto:${p.email}`}
-                        className="flex items-center gap-1.5 text-muted transition-colors hover:text-accent-dark"
-                      >
-                        <Mail size={12} />
-                        {p.email}
-                      </a>
-                    )}
-                  </div>
-                </td>
+                <td className="px-4 py-3">{contact(p)}</td>
                 <td className="px-4 py-3">
                   <StorageCell professional={p} />
                 </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setDialog({ mode: "edit", professional: p })}
-                      title={t("edit")}
-                      aria-label={t("edit")}
-                      className="text-muted transition-colors hover:text-accent-dark"
-                    >
-                      <Pencil size={16} />
-                    </button>
-                    <DeleteProfessionalButton
-                      action={deleteProfessionalAction.bind(null, p._id)}
-                    />
-                  </div>
-                </td>
+                <td className="px-4 py-3">{rowActions(p)}</td>
               </tr>
             ))}
           </tbody>

@@ -5,6 +5,7 @@ import { useTranslations, useFormatter } from "next-intl";
 import { Plus, Pencil, MapPin, Armchair, ClipboardCheck } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import FormDialog from "@/components/FormDialog";
+import MobileCards from "@/components/MobileCards";
 import EventItemForm, { type SerializedEventItem } from "./EventItemForm";
 import DeleteEventItemButton from "./DeleteEventItemButton";
 import { localizedLabel } from "./localizedText";
@@ -37,6 +38,65 @@ export default function EventsManager({
   const format = useFormatter();
   const [dialog, setDialog] = useState<DialogState>(null);
 
+  // Shared by the desktop table and the mobile cards.
+  const eventDate = (item: SerializedEventItem) =>
+    item.date ? format.dateTime(new Date(item.date), { dateStyle: "medium", timeZone: "UTC" }) : "—";
+
+  const mapLink = (item: SerializedEventItem) =>
+    item.mapLat !== undefined && item.mapLng !== undefined ? (
+      <a
+        href={`https://www.google.com/maps?q=${item.mapLat},${item.mapLng}`}
+        target="_blank"
+        rel="noreferrer"
+        className="flex items-center gap-1 text-muted transition-colors hover:text-accent-dark"
+      >
+        <MapPin size={14} />
+        {t("viewOnMap")}
+      </a>
+    ) : (
+      "—"
+    );
+
+  const eventActions = (item: SerializedEventItem) => (
+    <div className="flex flex-wrap items-center justify-end gap-4">
+      {/* Door check-in for this event — same host as the admin, so the
+          login session works; a plain <a> (not the localized Link). */}
+      <a
+        href={`/celebrations/${guid}/checkin?event=${item.id}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={tCheckin("open")}
+        aria-label={tCheckin("open")}
+        className="text-muted transition-colors hover:text-accent-dark"
+      >
+        <ClipboardCheck size={16} />
+      </a>
+      {item.hasSeating && (
+        <Link
+          href={`/celebrations/${celebrationId}/events/${item.id}/seating-layout`}
+          title={t("configureLayout")}
+          aria-label={t("configureLayout")}
+          className="text-muted transition-colors hover:text-accent-dark"
+        >
+          <Armchair size={16} />
+        </Link>
+      )}
+      <button
+        type="button"
+        onClick={() => setDialog({ mode: "edit", item })}
+        title={t("edit")}
+        aria-label={t("edit")}
+        className="text-muted transition-colors hover:text-accent-dark"
+      >
+        <Pencil size={16} />
+      </button>
+      <DeleteEventItemButton action={deleteEventItemAction.bind(null, celebrationId, item.id)} />
+    </div>
+  );
+
+  const address = (item: SerializedEventItem) =>
+    [item.address, [item.postCode, item.city].filter(Boolean).join(" "), item.country].filter(Boolean).join(", ");
+
   return (
     <div>
       <div className="mb-4 flex justify-end">
@@ -55,7 +115,26 @@ export default function EventsManager({
           <p className="text-sm text-muted">{t("empty")}</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <>
+        <MobileCards
+          items={items}
+          getKey={(item) => item.id}
+          title={(item) => localizedLabel(item.title)}
+          subtitle={eventDate}
+          fields={[
+            { label: t("table.area"), render: (item) => item.area, wide: true, hidden: (item) => !item.area },
+            { label: t("table.address"), render: address, wide: true, hidden: (item) => !address(item) },
+            { label: t("table.map"), render: mapLink, hidden: (item) => item.mapLat === undefined },
+            {
+              label: t("table.description"),
+              render: (item) => localizedLabel(item.description),
+              wide: true,
+              hidden: (item) => !localizedLabel(item.description),
+            },
+          ]}
+          actions={eventActions}
+        />
+        <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
           <table className="data-table w-full min-w-[1080px] text-sm">
             <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
               <tr>
@@ -78,77 +157,20 @@ export default function EventsManager({
                   <td className="max-w-xs truncate px-4 py-3 text-muted">
                     {localizedLabel(item.description)}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-muted">
-                    {item.date
-                      ? format.dateTime(new Date(item.date), {
-                          dateStyle: "medium",
-                          timeZone: "UTC",
-                        })
-                      : "—"}
-                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-muted">{eventDate(item)}</td>
                   <td className="px-4 py-3 text-muted">{item.country}</td>
                   <td className="px-4 py-3 text-muted">{item.city}</td>
                   <td className="px-4 py-3 text-muted">{item.area}</td>
                   <td className="px-4 py-3 text-muted">{item.address}</td>
                   <td className="px-4 py-3 text-muted">{item.postCode}</td>
-                  <td className="px-4 py-3">
-                    {item.mapLat !== undefined && item.mapLng !== undefined ? (
-                      <a
-                        href={`https://www.google.com/maps?q=${item.mapLat},${item.mapLng}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-1 text-muted transition-colors hover:text-accent-dark"
-                      >
-                        <MapPin size={14} />
-                        {t("viewOnMap")}
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-4">
-                      {/* Door check-in for this event — same host as the admin, so the
-                          login session works; a plain <a> (not the localized Link). */}
-                      <a
-                        href={`/celebrations/${guid}/checkin?event=${item.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={tCheckin("open")}
-                        aria-label={tCheckin("open")}
-                        className="text-muted transition-colors hover:text-accent-dark"
-                      >
-                        <ClipboardCheck size={16} />
-                      </a>
-                      {item.hasSeating && (
-                        <Link
-                          href={`/celebrations/${celebrationId}/events/${item.id}/seating-layout`}
-                          title={t("configureLayout")}
-                          aria-label={t("configureLayout")}
-                          className="text-muted transition-colors hover:text-accent-dark"
-                        >
-                          <Armchair size={16} />
-                        </Link>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setDialog({ mode: "edit", item })}
-                        title={t("edit")}
-                        aria-label={t("edit")}
-                        className="text-muted transition-colors hover:text-accent-dark"
-                      >
-                        <Pencil size={16} />
-                      </button>
-                      <DeleteEventItemButton
-                        action={deleteEventItemAction.bind(null, celebrationId, item.id)}
-                      />
-                    </div>
-                  </td>
+                  <td className="px-4 py-3">{mapLink(item)}</td>
+                  <td className="px-4 py-3">{eventActions(item)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       <FormDialog
