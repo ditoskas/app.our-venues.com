@@ -41,6 +41,16 @@ function s3(): S3Config {
       // Unset means real AWS S3.
       ...(process.env.S3_ENDPOINT ? { endpoint: process.env.S3_ENDPOINT } : {}),
       forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
+      // Without timeouts one stalled connection hung a save forever (nginx
+      // answered 504 after 60 s while the action waited). Now a stall fails
+      // and the SDK retries it (3 attempts by default, so ≤ ~45 s in all —
+      // under nginx's 60 s). Uploads are web-size images (lib/images.ts).
+      requestHandler: {
+        connectionTimeout: 5_000,
+        requestTimeout: 15_000,
+        throwOnRequestTimeout: true,
+        socketTimeout: 15_000,
+      },
       // Explicit keys if given, otherwise the SDK's default credential chain
       // (instance/task role, AWS_* env vars, ~/.aws profile).
       ...(accessKeyId && secretAccessKey

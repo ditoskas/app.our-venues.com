@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getProfessionalById } from "@/lib/professionals";
-import { readProfessionalLogo, MIME_BY_EXT } from "@/lib/uploads";
+import { readProfessionalLogo, contentTypeFor } from "@/lib/uploads";
 import path from "node:path";
 
 export async function GET(
@@ -30,7 +30,7 @@ export async function GET(
     const ext = path.extname(professional.logoFilename);
     return new NextResponse(new Uint8Array(data), {
       headers: {
-        "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+        "Content-Type": contentTypeFor(ext),
         "Cache-Control": "private, max-age=300",
       },
     });

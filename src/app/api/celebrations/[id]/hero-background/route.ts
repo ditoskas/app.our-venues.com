@@ -3,7 +3,7 @@ import path from "node:path";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccessCelebration } from "@/lib/celebrationAccess";
 import { getCelebrationById } from "@/lib/celebrations";
-import { readCelebrationImage, MIME_BY_EXT } from "@/lib/uploads";
+import { readCelebrationImage, contentTypeFor } from "@/lib/uploads";
 
 // Authenticated counterpart to the public hero-background route under
 // /api/public/celebration/[guid]/hero-background — used by the admin's
@@ -40,7 +40,7 @@ export async function GET(
     const ext = path.extname(celebration.heroBackgroundFilename);
     return new NextResponse(new Uint8Array(data), {
       headers: {
-        "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+        "Content-Type": contentTypeFor(ext),
         "Cache-Control": "private, max-age=300",
       },
     });

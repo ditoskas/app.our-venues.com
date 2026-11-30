@@ -7,6 +7,7 @@ import {
   isLiveEventConfirmationRequired,
 } from "@/lib/celebrations";
 import { saveLiveEventImage, StorageQuotaExceededError } from "@/lib/uploads";
+import { optimizeImageFile } from "@/lib/images";
 import { logAction } from "@/lib/logActions";
 import { bearerToken, verifyGuestToken } from "@/lib/guestAccess";
 import { toPublicLiveEvent } from "@/lib/publicLiveEvents";
@@ -63,7 +64,9 @@ export async function POST(request: Request) {
   const celebrationId = celebration._id.toString();
   let imageFilename: string;
   try {
-    imageFilename = await saveLiveEventImage(celebration.professionalId, celebrationId, image);
+    // Web-size version (lib/images.ts) before the quota check and the S3 write.
+    const webImage = await optimizeImageFile(image, "liveEvent");
+    imageFilename = await saveLiveEventImage(celebration.professionalId, celebrationId, webImage);
   } catch (err) {
     if (err instanceof StorageQuotaExceededError) return json({ error: "Storage quota exceeded" }, 413);
     throw err;

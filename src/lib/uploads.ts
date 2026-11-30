@@ -26,6 +26,14 @@ export const MIME_BY_EXT: Record<string, string> = Object.fromEntries(
   Object.entries(EXT_BY_MIME).map(([mime, ext]) => [ext, mime])
 );
 
+// Content-Type for a stored file, from its extension. Case-insensitive and
+// knows ".jpeg": phone uploads kept their own names (IMG_1234.JPG) before
+// lib/images.ts normalised them, and those were served as octet-stream.
+export function contentTypeFor(extOrFilename: string): string {
+  const ext = path.extname(`x${extOrFilename.startsWith(".") ? "" : "."}${extOrFilename}`).toLowerCase();
+  return MIME_BY_EXT[ext === ".jpeg" ? ".jpg" : ext] ?? "application/octet-stream";
+}
+
 // ---------------------------------------------------------------------------
 // Keys
 // ---------------------------------------------------------------------------
@@ -34,7 +42,7 @@ function professionalPrefix(professionalId: string): string {
   return `professionals/${professionalId}/`;
 }
 
-function professionalImagesPrefix(professionalId: string): string {
+export function professionalImagesPrefix(professionalId: string): string {
   return `${professionalPrefix(professionalId)}images/`;
 }
 
@@ -42,16 +50,16 @@ function celebrationPrefix(professionalId: string, celebrationId: string): strin
   return `${professionalPrefix(professionalId)}celebrations/${celebrationId}/`;
 }
 
-function celebrationTimelinePrefix(professionalId: string, celebrationId: string): string {
+export function celebrationTimelinePrefix(professionalId: string, celebrationId: string): string {
   return `${celebrationPrefix(professionalId, celebrationId)}timeline/`;
 }
 
 // A celebration's own single-image fields (hero background, invitation).
-function celebrationImagesPrefix(professionalId: string, celebrationId: string): string {
+export function celebrationImagesPrefix(professionalId: string, celebrationId: string): string {
   return `${celebrationPrefix(professionalId, celebrationId)}images/`;
 }
 
-function celebrationLiveEventsPrefix(professionalId: string, celebrationId: string): string {
+export function celebrationLiveEventsPrefix(professionalId: string, celebrationId: string): string {
   return `${celebrationPrefix(professionalId, celebrationId)}live-events/`;
 }
 
