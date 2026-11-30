@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { requirePageRole } from "@/lib/auth";
 import { DASHBOARD_SECTIONS_BY_ROLE } from "@/lib/roleAccess";
-import { listCelebrations } from "@/lib/celebrations";
+import { celebrationIncome, listCelebrations } from "@/lib/celebrations";
 import { canAccessCelebration } from "@/lib/celebrationAccess";
 import type { User } from "@/lib/users";
 import { listServices } from "@/lib/services";
@@ -27,7 +27,8 @@ async function loadChartsData(user: User): Promise<ChartsData | null> {
   const visible = (await listCelebrations()).filter((c) => canAccessCelebration(user, c) && c.celebrationDate);
   const celebrations: DashboardChartCelebration[] = visible.map((c) => ({
     type: c.type,
-    price: c.price ?? 0,
+    // Income = the agreed prices in the celebration's Cost analysis.
+    price: celebrationIncome(c),
     celebrationDate: c.celebrationDate!.toISOString(),
   }));
 

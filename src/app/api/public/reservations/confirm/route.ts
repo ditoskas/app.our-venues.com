@@ -2,6 +2,51 @@ import { NextResponse } from "next/server";
 import { getCelebrationByGuid, isCelebrationLocked, updateGuestItem, type GuestItem } from "@/lib/celebrations";
 import { logAction } from "@/lib/logActions";
 import { samePhone } from "@/lib/invitationMessage";
+import { isEmailConfigured, sendEmail } from "@/lib/email/mailer";
+import { guestConfirmedEmail } from "@/lib/email/templates/guestConfirmed";
+import { getUserByUsername } from "@/lib/users";
+import { publicAppOrigin } from "@/lib/siteConfig";
+import { routing, type AppLocale } from "@/i18n/routing";
+import type { Celebration } from "@/lib/celebrations";
+
+// Tells the couple (both spouses with an email) that a guest confirmed, with
+// the guest's details and party size — each in their own login's language
+// (Greek otherwise), in the shared email template. Best-effort: a failure is
+// logged and never fails the guest's RSVP.
+async function notifyCoupleOfConfirmation(
+  celebration: Celebration,
+  guest: { name: string; phone?: string; email?: string },
+  attendees: number
+): Promise<void> {
+  if (!isEmailConfigured()) return;
+  const spouses = [celebration.husband, celebration.wife].filter(
+    (s, i, all) => s.email && all.findIndex((o) => o.email?.toLowerCase() === s.email!.toLowerCase()) === i
+  );
+  for (const spouse of spouses) {
+    try {
+      const user = (await getUserByUsername(spouse.email!)) ?? (await getUserByUsername(spouse.email!.toLowerCase()));
+      const locale: AppLocale =
+        user?.defaultLocale && (routing.locales as readonly string[]).includes(user.defaultLocale)
+          ? user.defaultLocale
+          : routing.defaultLocale;
+      await sendEmail(
+        await guestConfirmedEmail({
+          to: spouse.email!,
+          recipientName: spouse.firstName,
+          celebrationTitle: celebration.title,
+          guestName: guest.name,
+          guestPhone: guest.phone,
+          guestEmail: guest.email,
+          attendees,
+          guestListUrl: `${publicAppOrigin()}/${locale}/celebrations/${celebration._id.toString()}/guests`,
+          locale,
+        })
+      );
+    } catch (err) {
+      console.error("[reservations/confirm] emailing the couple failed:", err);
+    }
+  }
+}
 
 // Public, unauthenticated — see PUBLIC-API.md. GET (not POST) is
 // deliberate: this is meant to work as a one-click link in an RSVP email/
@@ -88,6 +133,10 @@ export async function GET(request: Request) {
     },
     dataTo: updated,
   });
+
+  if (action === "confirm") {
+    await notifyCoupleOfConfirmation(celebration, guest, updated.confirmedAttendees ?? guest.expectedAttendees ?? 1);
+  }
 
   return NextResponse.json({ success: true, action });
 }

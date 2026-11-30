@@ -1219,6 +1219,14 @@ it or just start real from day one.
     the "hide completed" filter shows (plus "n of m todos have a price" when
     some don't). The quick-complete checkbox keeps every other field,
     including the price.
+  - **Reminders**: a "Send reminder emails" checkbox (`TodoItem.remind`, with
+    a note under it) — the **worker's** `TodoRemindersJob` (every minute)
+    emails the **couple** 1 day and 1 hour before `scheduleAt` (Greek time),
+    for open todos only, in the shared email template. It records
+    `remindersSent.{day,hour}` so each goes out once; `readTodoItemForm()`
+    keeps those only while the date is unchanged and reminders stay on (a new
+    date or re-enabling sends them again). A bell icon marks such todos in
+    the list.
   - **Default list**: `createCelebration()` gives every new celebration open
     todos from `docs/default-todo-list-items.md` (Marriage) or
     `docs/default-todo-list-items-christening.md` (Christening), one title per
@@ -1551,10 +1559,25 @@ lazily-created pooled transport; TLS always: implicit with
 in `messages/*.json` → `emails.*` (all 3 languages, rendered with
 `getTranslations({ locale, namespace })`). Env: `SMTP_HOST`, `SMTP_PORT`
 (587), `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`,
-`SMTP_FROM_NAME` — see `.env.local.example`. Only the guest sign-in code
-(`twoFactorCode.ts`) is wired so far — welcome and password-reset designs exist
-but aren't implemented. Without `SMTP_HOST` in dev, the sign-in route returns
-the code (`devCode`) instead; in production it answers 503.
+`SMTP_FROM_NAME` — see `.env.local.example`. Without `SMTP_HOST` in dev, the
+sign-in route returns the code (`devCode`) instead; in production it answers 503.
+
+**All emails use the same template** — `lib/email/layout.ts` (`emailLayout()`
++ `emailHeading/Paragraph/Button/Highlight`): the branded frame from the
+our-venues design set (gold top border, "our-venues.com · FIND • PLAN •
+MANAGE" header, footer). A template in `lib/email/templates/` only builds its
+content with those helpers — never its own frame, fonts or colors. The worker
+sends emails too and has a line-for-line port (`worker.app-our-venues.com
+src/Worker/Email/EmailLayout.cs`): change both when the template changes.
+
+Emails today: the guest sign-in code (`twoFactorCode.ts`); **"a guest
+confirmed"** (`guestConfirmed.ts`) — sent to the couple (both spouses with an
+email, each in their login's `defaultLocale`, Greek otherwise) by
+`/api/public/reservations/confirm` after a confirmation, with the guest's
+name, phone/email and party size and a link to the admin Guests tab;
+best-effort, it never fails the RSVP. From the worker: the archive-ready email
+and the todo reminders (see "Todo"). Welcome and password-reset designs exist
+but aren't implemented.
 
 ## Door check-in (offline)
 
@@ -1651,10 +1674,12 @@ Guests post photos from the public "Happening Now" page (`POST
 Home page (`app/[locale]/(app)/page.tsx`), Root and Professional only, above
 the section cards: income and number of celebrations per month of a chosen
 year, stacked Marriage / Christening, by `celebrationDate` (month in
-Europe/Athens). Scoped with `canAccessCelebration`, like the list. Income uses
-`Celebration.price` (EUR, optional = 0) — set in the celebration create/edit
-dialog by Root/the Professional (`resolvePrice()`; a Couple's save keeps it
-and the list never sends it to a Couple). Hand-rolled SVG
+Europe/Athens). Scoped with `canAccessCelebration`, like the list. Income is
+`celebrationIncome()` (`lib/celebrations.ts`): the sum of the agreed prices in
+the celebration's **Cost analysis** (see "Services & cost analysis"), 0 when
+nothing is picked. There is no hand-typed price any more — the old
+`Celebration.price` field (and its create/edit dialog input) was removed;
+values already stored in Mongo are left there but nothing reads them. Hand-rolled SVG
 (`StackedBarChart.tsx`, no chart library): token-colored grid/labels, a
 tooltip on hover and keyboard focus, and a "Show as table" view; the two type
 colors were checked with the dataviz validator against the white surface.
@@ -1698,8 +1723,8 @@ charged. **Never visible to a Couple** (prices and margins).
   (by celebration date, Europe/Athens), stacked Marriage/Christening with the
   existing validated colors, largest first, hover/focus tooltip, "Show as
   table". A Professional sees services under their current title; Root sees
-  saved titles across professionals. The income chart still uses
-  `Celebration.price`.
+  saved titles across professionals. The income chart uses the same agreed
+  prices, summed per celebration (`celebrationIncome()`).
 
 ## Christening themes
 
@@ -1770,8 +1795,8 @@ missing — production data may differ from the seed. Current ones:
 `…-02-test-guest-dimitris` (a reachable test guest on Nikos & Eleni),
 `…-03-seating-demo` (reception floor plans + seated guests on the demo
 weddings; never overwrites an existing layout/assignment), and
-`20261129-01-demo-prices` (prices on the demo celebrations for the dashboard
-income chart; never changes an existing price), and
+`20261129-01-demo-prices` (prices on the demo celebrations for the old
+`Celebration.price` field, no longer read; never changes an existing price), and
 `20261129-02-demo-new-features` (under "Test Company": pending + denied guest
 photos on "Dimitris & Maria Marriage", `childGender: "Boy"` on "Christening of
 Alexandros" if unset, and six small "Demo – …" celebrations over 2026–2027

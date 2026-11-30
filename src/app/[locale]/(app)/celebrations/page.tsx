@@ -48,8 +48,6 @@ export default async function CelebrationsPage() {
       husband: c.husband,
       wife: c.wife,
       storageQuotaMB: c.storageQuotaMB,
-      // The edit dialog's price; never sent to a Couple (they can't see it).
-      price: user.role === "Couple" ? undefined : c.price,
       archive: archiveInfo(c),
       storage: breakdown && {
         usedBytes: breakdown.byCelebration[id] ?? 0,
