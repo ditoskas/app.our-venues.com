@@ -39,6 +39,8 @@ import {
   addTodoItem,
   updateTodoItem,
   deleteTodoItem,
+  setCelebrationCostAnalysis,
+  type CostAnalysisItem,
   type TodoItem,
   type Celebration,
   type CelebrationInfoInput,
@@ -88,6 +90,7 @@ import {
 } from "../spouses";
 import { LOCALES, localizedLabel } from "./localizedText";
 import { optimizeImageFile } from "@/lib/images";
+import { listServices } from "@/lib/services";
 import type { AppLocale } from "@/i18n/routing";
 
 export interface CelebrationInfoFormState {
@@ -1423,4 +1426,93 @@ export async function revokeCheckinKeyAction(celebrationId: string): Promise<voi
     message: `Removed the staff check-in link of "${celebration.title}"`,
   });
   revalidatePath(`/celebrations/${celebrationId}/events`);
+}
+
+// ---------------------------------------------------------------------------
+// Cost analysis (Root / owning Professional only)
+// ---------------------------------------------------------------------------
+
+export interface CostAnalysisFormState {
+  error?: string;
+  saved?: boolean;
+}
+
+// `items` is JSON [{serviceId, price}] — the services picked for this
+// celebration and the price agreed with the customer for each. Titles and list
+// prices are never taken from the client: they're copied from the owning
+// professional's service (or kept from the saved copy if it was deleted since),
+// and only those services are accepted. An empty price falls back to the list
+// price. Saved as one $set of the whole selection.
+export async function saveCostAnalysisAction(
+  celebrationId: string,
+  _prevState: CostAnalysisFormState,
+  formData: FormData
+): Promise<CostAnalysisFormState> {
+  const t = await getTranslations("celebrations.errors");
+  const tCost = await getTranslations("celebrations.costAnalysis.errors");
+
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration) return { error: t("notFound") };
+  const access = await assertTabAccess(celebration);
+  if ("error" in access) return { error: access.error };
+  if (access.user.role === "Couple") return { error: t("forbidden") };
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("items") ?? "[]"));
+  } catch {
+    return { error: tCost("invalid") };
+  }
+  if (!Array.isArray(raw) || raw.length > 500) return { error: tCost("invalid") };
+
+  const services = new Map(
+    (await listServices(celebration.professionalId)).map((s) => [s._id.toString(), s])
+  );
+  const before = celebration.costAnalysis ?? [];
+  const savedCopies = new Map(before.map((item) => [item.serviceId, item]));
+
+  const items: CostAnalysisItem[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    const serviceId = typeof entry?.serviceId === "string" ? entry.serviceId : "";
+    if (!serviceId || seen.has(serviceId)) continue;
+    const service = services.get(serviceId);
+    const copy = savedCopies.get(serviceId);
+    if (!service && !copy) continue; // not this professional's service
+    seen.add(serviceId);
+
+    const title = service?.title ?? copy!.title;
+    const listPrice = service ? service.price : copy!.listPrice;
+    const rawPrice = String(entry?.price ?? "").trim().replace(",", ".");
+    let price: number;
+    if (rawPrice) {
+      const value = Number(rawPrice);
+      if (!Number.isFinite(value) || value < 0 || value > 10_000_000) {
+        return { error: tCost("priceInvalid", { service: title }) };
+      }
+      price = Math.round(value * 100) / 100;
+    } else if (listPrice !== undefined) {
+      price = listPrice;
+    } else {
+      return { error: tCost("priceRequired", { service: title }) };
+    }
+
+    items.push({ serviceId, title, ...(listPrice !== undefined ? { listPrice } : {}), price });
+  }
+
+  await setCelebrationCostAnalysis(celebrationId, items);
+
+  const total = (list: CostAnalysisItem[]) => list.reduce((sum, item) => sum + item.price, 0);
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: "info",
+    category: "Celebrations",
+    message: `Updated the cost analysis of "${celebration.title}" (${items.length} service(s), total ${total(items).toFixed(2)} EUR)`,
+    dataFrom: { costAnalysis: before, total: total(before) },
+    dataTo: { costAnalysis: items, total: total(items) },
+  });
+
+  revalidatePath(`/celebrations/${celebrationId}/cost-analysis`);
+  revalidatePath("/");
+  return { saved: true };
 }

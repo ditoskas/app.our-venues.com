@@ -228,6 +228,17 @@ export interface TodoItem {
   price?: number; // EUR, 2 decimals; the Todo tab shows the total
 }
 
+// One service the professional provides for this celebration (Cost analysis
+// tab). Title and list price are copied from the service when it's picked, so
+// the record (and the dashboard) survives the service being renamed, repriced
+// or deleted; `price` is what was actually agreed with the customer (EUR).
+export interface CostAnalysisItem {
+  serviceId: string;
+  title: string;
+  listPrice?: number;
+  price: number;
+}
+
 export interface Celebration {
   _id: ObjectId;
   guid: string;
@@ -266,6 +277,8 @@ export interface Celebration {
   guests?: GuestItem[];
   liveEvents?: LiveEventItem[];
   todos?: TodoItem[];
+  // Root / the owning Professional only — never shown to the Couple.
+  costAnalysis?: CostAnalysisItem[];
   // Invitation message per language, with {name} {couple} {date} {link}
   // placeholders (lib/invitationMessage.ts). Unset languages use the default.
   invitationMessage?: LocalizedText;
@@ -748,6 +761,12 @@ export async function setCelebrationArchiveError(id: string, error: string | nul
 export async function deleteCelebration(id: string): Promise<void> {
   const col = await celebrationsCollection();
   await col.deleteOne({ _id: new ObjectId(id) });
+}
+
+// The whole selection is saved at once from the Cost analysis tab.
+export async function setCelebrationCostAnalysis(id: string, items: CostAnalysisItem[]): Promise<void> {
+  const col = await celebrationsCollection();
+  await col.updateOne({ _id: new ObjectId(id) }, { $set: { costAnalysis: items } });
 }
 
 async function setCelebrationTodos(id: string, todos: TodoItem[]): Promise<void> {

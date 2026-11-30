@@ -24,7 +24,9 @@
     "guests": "Guests",
     "settings": "Settings",
     "profile": "Profile",
-    "logout": "Log out"
+    "logout": "Log out",
+    "dashboard": "Dashboard",
+    "services": "Services"
   },
   "login": {
     "username": "Username",
@@ -50,7 +52,13 @@
       "total": "Total",
       "noData": "No celebrations with a celebration date set in {year} yet.",
       "showTable": "Show as table",
-      "month": "Month"
+      "month": "Month",
+      "services": {
+        "title": "Income by service",
+        "subtitle": "Agreed prices from the celebrations' cost analysis, by celebration date",
+        "noData": "No services recorded for {year}.",
+        "service": "Service"
+      }
     },
     "eyebrow": "Welcome back",
     "title": "Dashboard",
@@ -63,7 +71,11 @@
       "story": { "label": "Story", "description": "Love stories and photo galleries." },
       "events": { "label": "Events", "description": "Ceremonies, receptions, and dates." },
       "guests": { "label": "Guests", "description": "Guest lists, RSVPs, and seating." },
-      "settings": { "label": "Settings", "description": "Accounts, branding, preferences." }
+      "settings": { "label": "Settings", "description": "Accounts, branding, preferences." },
+      "services": {
+        "label": "Services",
+        "description": "Your services and prices."
+      }
     }
   },
   "placeholder": {
@@ -329,7 +341,8 @@
       "liveEvents": "Live Events",
       "guests": "Guests",
       "todos": "Todo",
-      "domain": "Domain"
+      "domain": "Domain",
+      "costAnalysis": "Cost analysis"
     },
     "info": {
       "celebrationDate": "Celebration Date",
@@ -749,6 +762,28 @@
       "remove": "Remove link",
       "removeConfirm": "Remove it? Staff using it lose access.",
       "yes": "Yes"
+    },
+    "costAnalysis": {
+      "intro": "Tick the services you provide for this celebration and enter the price agreed with the customer. Only you see this — never the couple.",
+      "empty": "You have no services for this type of celebration yet.",
+      "manageServices": "Manage services",
+      "service": "Service",
+      "listPrice": "List price",
+      "agreedPrice": "Agreed price",
+      "include": "Include {service}",
+      "noLongerOffered": "no longer offered",
+      "selectedCount": "{count} of {total} services selected",
+      "atListPrices": "At list prices: {amount}",
+      "total": "Total",
+      "save": "Save cost analysis",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "unsaved": "Unsaved changes",
+      "errors": {
+        "invalid": "The cost analysis could not be read. Reload the page and try again.",
+        "priceInvalid": "Enter a valid price for \"{service}\", e.g. 250 or 12,50.",
+        "priceRequired": "Enter the agreed price for \"{service}\" (it has no list price)."
+      }
     }
   },
   "emails": {
@@ -778,5 +813,45 @@
     "tryAgain": "Try again",
     "reload": "Reload page",
     "reference": "Reference: {digest}"
+  },
+  "services": {
+    "title": "Services",
+    "intro": "The services you offer, with your usual price. In each celebration's Cost analysis tab you pick the ones you provide and the price agreed with the customer.",
+    "new": "New service",
+    "editTitle": "Edit service",
+    "searchPlaceholder": "Search services…",
+    "empty": "No services yet.",
+    "noMatches": "No services match your search.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete?",
+    "confirmAction": "Confirm",
+    "cancel": "Cancel",
+    "table": {
+      "title": "Service",
+      "appliesTo": "Applies to",
+      "price": "Price"
+    },
+    "appliesTo": {
+      "Both": "Marriage & christening",
+      "Marriage": "Marriage",
+      "Christening": "Christening"
+    },
+    "form": {
+      "title": "Service",
+      "price": "Price (€)",
+      "priceHint": "An amount in euros, e.g. 250 or 12,50",
+      "appliesTo": "Applies to",
+      "createSubmit": "Add service",
+      "saveSubmit": "Save changes",
+      "saving": "Saving…"
+    },
+    "errors": {
+      "forbidden": "Only professionals can manage services.",
+      "notFound": "Service not found.",
+      "titleRequired": "Enter the service name.",
+      "priceInvalid": "Enter a valid price, e.g. 250 or 12,50.",
+      "saveFailed": "The service could not be saved. Try again."
+    }
   }
 }

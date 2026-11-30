@@ -8,7 +8,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import UserMenu from "./UserMenu";
 import logo from "@/assets/brand/logo-vertical.png";
 
-import { NAV_KEYS_BY_ROLE } from "@/lib/roleAccess";
+import { NAV_KEYS_BY_ROLE, navHref } from "@/lib/roleAccess";
 import type { Role } from "@/lib/users";
 
 // Desktop (md+): links + user menu inline. Below md: a menu button opening a
@@ -30,7 +30,9 @@ export default function Navbar({
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // "/" (dashboard) only matches itself, not every page.
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
   const keys = NAV_KEYS_BY_ROLE[role];
 
   return (
@@ -44,7 +46,7 @@ export default function Navbar({
           <nav>
             <ul className="flex items-center gap-8">
               {keys.map((key) => {
-                const href = `/${key}`;
+                const href = navHref(key);
                 const active = isActive(href);
                 return (
                   <li key={key}>
@@ -88,7 +90,7 @@ export default function Navbar({
           <nav className="px-4 py-3">
             <ul className="flex flex-col">
               {keys.map((key) => {
-                const href = `/${key}`;
+                const href = navHref(key);
                 return (
                   <li key={key}>
                     <Link

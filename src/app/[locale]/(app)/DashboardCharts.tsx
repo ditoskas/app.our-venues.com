@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { CelebrationType } from "@/lib/celebrations";
 import StackedBarChart, { type StackedBarDatum, type StackedBarSeries } from "./StackedBarChart";
+import HorizontalBarChart from "./HorizontalBarChart";
 
 // Dashboard charts (Root / Professional), recovered from the 2026-08
 // snapshot: income and number of celebrations per month of the chosen year,
@@ -14,7 +15,26 @@ export interface DashboardChartCelebration {
   celebrationDate: string;
 }
 
+// One service picked in a celebration's Cost analysis, at its agreed price.
+export interface DashboardServiceItem {
+  label: string;
+  type: CelebrationType;
+  price: number;
+  celebrationDate: string;
+}
+
 const CELEBRATION_TYPES: CelebrationType[] = ["Marriage", "Christening"];
+
+// Year of a celebration in Greece/Cyprus time (1 Jan 00:30 local is still
+// 31 Dec in UTC) — and its month (0–11).
+function athensYearMonth(iso: string): { year: number; month: number } {
+  const parts = new Intl.DateTimeFormat("en", { timeZone: "Europe/Athens", year: "numeric", month: "numeric" })
+    .formatToParts(new Date(iso));
+  return {
+    year: Number(parts.find((p) => p.type === "year")?.value),
+    month: Number(parts.find((p) => p.type === "month")?.value) - 1,
+  };
+}
 
 // Categorical slots 1 (blue) and 2 (orange) — checked with the dataviz
 // skill's validator against the admin's white surface (all checks pass:
@@ -34,10 +54,12 @@ function emptyMonths(): StackedBarDatum[] {
 
 export default function DashboardCharts({
   celebrations,
+  serviceItems,
   years,
   defaultYear,
 }: {
   celebrations: DashboardChartCelebration[];
+  serviceItems: DashboardServiceItem[];
   years: number[];
   defaultYear: number;
 }) {
@@ -71,18 +93,27 @@ export default function DashboardCharts({
       count[month].label = label;
     }
     for (const c of celebrations) {
-      // Month in Greece/Cyprus time (a celebration on 1 Jan 00:30 local is
-      // still 31 Dec in UTC).
-      const parts = new Intl.DateTimeFormat("en", { timeZone: "Europe/Athens", year: "numeric", month: "numeric" })
-        .formatToParts(new Date(c.celebrationDate));
-      const y = Number(parts.find((p) => p.type === "year")?.value);
-      const month = Number(parts.find((p) => p.type === "month")?.value) - 1;
+      const { year: y, month } = athensYearMonth(c.celebrationDate);
       if (y !== year) continue;
       income[month].values[c.type] += c.price;
       count[month].values[c.type] += 1;
     }
     return { incomeData: income, countData: count };
   }, [celebrations, year, monthFormatter]);
+
+  // Agreed income per service in the chosen year, split by celebration type,
+  // largest first.
+  const servicesData = useMemo(() => {
+    const byLabel = new Map<string, StackedBarDatum>();
+    for (const item of serviceItems) {
+      if (athensYearMonth(item.celebrationDate).year !== year) continue;
+      const row = byLabel.get(item.label) ?? { label: item.label, values: { Marriage: 0, Christening: 0 } };
+      row.values[item.type] += item.price;
+      byLabel.set(item.label, row);
+    }
+    const total = (d: StackedBarDatum) => d.values.Marriage + d.values.Christening;
+    return [...byLabel.values()].filter((d) => total(d) > 0).sort((a, b) => total(b) - total(a));
+  }, [serviceItems, year]);
 
   return (
     <div className="mb-12">
@@ -123,6 +154,24 @@ export default function DashboardCharts({
           />
           <DataTable data={countData} series={series} format={(v) => countFormatter.format(v)} />
         </ChartCard>
+        <div className="lg:col-span-2">
+          <ChartCard title={t("services.title")} subtitle={t("services.subtitle")}>
+            <HorizontalBarChart
+              data={servicesData}
+              series={series}
+              formatValue={(v) => priceFormatter.format(v)}
+              totalLabel={t("total")}
+              emptyLabel={t("services.noData", { year })}
+              ariaLabel={t("services.title")}
+            />
+            <DataTable
+              data={servicesData}
+              series={series}
+              format={(v) => priceFormatter.format(v)}
+              firstColumn={t("services.service")}
+            />
+          </ChartCard>
+        </div>
       </div>
     </div>
   );
@@ -143,10 +192,13 @@ function DataTable({
   data,
   series,
   format,
+  firstColumn,
 }: {
   data: StackedBarDatum[];
   series: StackedBarSeries[];
   format: (value: number) => string;
+  // Header of the label column (default: "Month").
+  firstColumn?: string;
 }) {
   const t = useTranslations("dashboard.charts");
   const total = (d: StackedBarDatum) => series.reduce((sum, s) => sum + (d.values[s.key] ?? 0), 0);
@@ -158,7 +210,7 @@ function DataTable({
       <table className="mt-2 w-full">
         <thead className="text-left text-muted">
           <tr>
-            <th className="py-1 font-medium">{t("month")}</th>
+            <th className="py-1 font-medium">{firstColumn ?? t("month")}</th>
             {series.map((s) => (
               <th key={s.key} className="py-1 text-right font-medium">
                 {s.label}

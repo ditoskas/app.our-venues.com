@@ -13,7 +13,8 @@ export type LogActionCategory =
   | "Story"
   | "Events"
   | "Guests"
-  | "Settings";
+  | "Settings"
+  | "Services";
 
 export interface LogAction {
   _id: ObjectId;

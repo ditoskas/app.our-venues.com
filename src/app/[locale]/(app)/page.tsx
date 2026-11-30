@@ -5,12 +5,14 @@ import { DASHBOARD_SECTIONS_BY_ROLE } from "@/lib/roleAccess";
 import { listCelebrations } from "@/lib/celebrations";
 import { canAccessCelebration } from "@/lib/celebrationAccess";
 import type { User } from "@/lib/users";
-import DashboardCharts, { type DashboardChartCelebration } from "./DashboardCharts";
+import { listServices } from "@/lib/services";
+import DashboardCharts, { type DashboardChartCelebration, type DashboardServiceItem } from "./DashboardCharts";
 
 export const dynamic = "force-dynamic";
 
 interface ChartsData {
   celebrations: DashboardChartCelebration[];
+  serviceItems: DashboardServiceItem[];
   years: number[];
   defaultYear: number;
 }
@@ -22,9 +24,29 @@ interface ChartsData {
 async function loadChartsData(user: User): Promise<ChartsData | null> {
   if (user.role !== "Root" && user.role !== "Professional") return null;
 
-  const celebrations: DashboardChartCelebration[] = (await listCelebrations())
-    .filter((c) => canAccessCelebration(user, c) && c.celebrationDate)
-    .map((c) => ({ type: c.type, price: c.price ?? 0, celebrationDate: c.celebrationDate!.toISOString() }));
+  const visible = (await listCelebrations()).filter((c) => canAccessCelebration(user, c) && c.celebrationDate);
+  const celebrations: DashboardChartCelebration[] = visible.map((c) => ({
+    type: c.type,
+    price: c.price ?? 0,
+    celebrationDate: c.celebrationDate!.toISOString(),
+  }));
+
+  // Services chart: every service picked in a celebration's Cost analysis,
+  // at its agreed price. A Professional sees each under its current title
+  // (a rename doesn't split it in two); Root sees the saved titles across all
+  // professionals, so the same service name adds up across them.
+  const currentTitles = new Map<string, string>();
+  if (user.role === "Professional" && user.professionalId) {
+    for (const s of await listServices(user.professionalId)) currentTitles.set(s._id.toString(), s.title);
+  }
+  const serviceItems: DashboardServiceItem[] = visible.flatMap((c) =>
+    (c.costAnalysis ?? []).map((item) => ({
+      label: currentTitles.get(item.serviceId) ?? item.title,
+      type: c.type,
+      price: item.price,
+      celebrationDate: c.celebrationDate!.toISOString(),
+    }))
+  );
 
   // Every year that has a celebration (future bookings included) plus the
   // current one. Opens on the current year when it has celebrations, else on
@@ -36,7 +58,7 @@ async function loadChartsData(user: User): Promise<ChartsData | null> {
     ? currentYear
     : dataYears.reduce((best, y) => (Math.abs(y - currentYear) < Math.abs(best - currentYear) ? y : best));
 
-  return { celebrations, years, defaultYear };
+  return { celebrations, serviceItems, years, defaultYear };
 }
 
 export default async function DashboardPage() {
@@ -60,6 +82,7 @@ export default async function DashboardPage() {
       {chartsData && (
         <DashboardCharts
           celebrations={chartsData.celebrations}
+          serviceItems={chartsData.serviceItems}
           years={chartsData.years}
           defaultYear={chartsData.defaultYear}
         />
