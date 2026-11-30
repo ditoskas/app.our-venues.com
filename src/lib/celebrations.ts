@@ -383,6 +383,9 @@ export async function createCelebration(input: CelebrationInput): Promise<Celebr
   const { storageQuotaMB, price, ...rest } = input;
   const doc: Omit<Celebration, "_id"> = {
     ...rest,
+    // New celebrations take RSVPs by default; untick "Show Reservation" in
+    // Celebration Info to hide the public Reservation page.
+    showReservation: true,
     ...(storageQuotaMB !== undefined ? { storageQuotaMB } : {}),
     ...(price !== undefined ? { price } : {}),
     guid: randomUUID(),
