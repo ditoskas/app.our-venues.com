@@ -574,7 +574,8 @@
         "title": "Title",
         "description": "Description",
         "scheduleAt": "Scheduled",
-        "completedAt": "Completed"
+        "completedAt": "Completed",
+        "price": "Price"
       },
       "form": {
         "title": "Title",
@@ -585,7 +586,9 @@
         "invalidDateTime": "Enter a valid date as dd/mm/yyyy hh:mm.",
         "createSubmit": "Add todo",
         "saveSubmit": "Save changes",
-        "saving": "Saving…"
+        "saving": "Saving…",
+        "price": "Price (€)",
+        "priceHint": "An amount in euros, e.g. 250 or 12,50"
       },
       "edit": "Edit",
       "delete": "Delete",
@@ -593,8 +596,11 @@
       "confirmAction": "Confirm",
       "cancel": "Cancel",
       "errors": {
-        "titleRequired": "Title is required."
-      }
+        "titleRequired": "Title is required.",
+        "priceInvalid": "Enter a valid price, e.g. 250 or 12,50."
+      },
+      "totalCost": "Total cost",
+      "totalCostNote": "{priced} of {total} todos have a price"
     },
     "edit": "Edit",
     "delete": "Delete",

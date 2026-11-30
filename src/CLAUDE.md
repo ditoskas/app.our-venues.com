@@ -1209,6 +1209,19 @@ it or just start real from day one.
     uncheck. Completed rows render struck through. (The row checkbox *is*
     the quick-complete action — no separate action-column button, by
     request.)
+  - **Price**: `TodoItem.price` (EUR, optional, rounded to cents; the form
+    takes "12,50" or "12.50" — a text input with `inputMode="decimal"`, since
+    a number input rejects the Greek decimal comma). Sortable "Price" column
+    and a **Total cost** box under the list — the sum of *all* todos, whatever
+    the "hide completed" filter shows (plus "n of m todos have a price" when
+    some don't). The quick-complete checkbox keeps every other field,
+    including the price.
+  - **Default list**: `createCelebration()` gives every new celebration open
+    todos from `docs/default-todo-list-items.md` (Marriage) or
+    `docs/default-todo-list-items-christening.md` (Christening), one title per
+    line, read at creation time (`lib/defaultTodos.ts`) — edit the files to
+    change the defaults. Existing celebrations are never changed; a missing
+    file just means no defaults.
   - **Sorting/filtering are client-side** in `TodosManager.tsx`: every data
     column header toggles asc/desc (default: `scheduleAt` ascending; empty
     values always last), and a "Hide completed (n)" checkbox. Neither is

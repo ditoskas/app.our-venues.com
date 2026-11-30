@@ -2,6 +2,7 @@ import { Collection, ObjectId } from "mongodb";
 import { randomUUID } from "node:crypto";
 import { getDb } from "./mongodb";
 import type { AppLocale } from "@/i18n/routing";
+import { defaultTodos } from "./defaultTodos";
 
 export const CELEBRATIONS_COLLECTION = "Celebrations";
 
@@ -224,6 +225,7 @@ export interface TodoItem {
   description?: string;
   scheduleAt?: Date;
   completedAt?: Date;
+  price?: number; // EUR, 2 decimals; the Todo tab shows the total
 }
 
 export interface Celebration {
@@ -386,6 +388,8 @@ export async function createCelebration(input: CelebrationInput): Promise<Celebr
     // New celebrations take RSVPs by default; untick "Show Reservation" in
     // Celebration Info to hide the public Reservation page.
     showReservation: true,
+    // The starting checklist for its type (docs/default-todo-list-items*.md).
+    todos: defaultTodos(rest.type),
     ...(storageQuotaMB !== undefined ? { storageQuotaMB } : {}),
     ...(price !== undefined ? { price } : {}),
     guid: randomUUID(),

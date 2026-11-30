@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Plus, Pencil, ExternalLink, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import FormDialog from "@/components/FormDialog";
@@ -17,7 +17,7 @@ import {
 
 type DialogState = { mode: "create" } | { mode: "edit"; item: SerializedTodoItem } | null;
 
-type SortKey = "title" | "description" | "scheduleAt" | "completedAt";
+type SortKey = "title" | "description" | "scheduleAt" | "completedAt" | "price";
 type Sort = { key: SortKey; dir: "asc" | "desc" };
 
 // Default: scheduled date, earliest first.
@@ -26,6 +26,15 @@ const DEFAULT_SORT: Sort = { key: "scheduleAt", dir: "asc" };
 // Empty values always sort last, whichever direction; ties fall back to
 // scheduled date then title so the order is stable.
 function compareTodos(a: SerializedTodoItem, b: SerializedTodoItem, sort: Sort): number {
+  if (sort.key === "price") {
+    // Numeric; todos without a price last (0 is a real price).
+    if (a.price !== undefined && b.price === undefined) return -1;
+    if (a.price === undefined && b.price !== undefined) return 1;
+    if (a.price !== undefined && b.price !== undefined && a.price !== b.price) {
+      return sort.dir === "asc" ? a.price - b.price : b.price - a.price;
+    }
+    return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+  }
   const av = a[sort.key] ?? "";
   const bv = b[sort.key] ?? "";
   if (av && !bv) return -1;
@@ -68,7 +77,9 @@ export default function TodosManager({
 }) {
   const t = useTranslations("celebrations.todos");
   const tCommon = useTranslations("common");
+  const format = useFormatter();
   const isClient = useIsClient();
+  const euro = (value: number) => format.number(value, { style: "currency", currency: "EUR" });
   const [dialog, setDialog] = useState<DialogState>(null);
   const [hideCompleted, setHideCompleted] = useState(false);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
@@ -88,6 +99,10 @@ export default function TodosManager({
 
   const closeDialog = () => setDialog(null);
   const completedCount = items.filter((item) => item.completedAt).length;
+  // Total cost of every todo — not just the visible ones (the "hide
+  // completed" filter doesn't change what the celebration costs).
+  const totalCost = items.reduce((sum, item) => sum + (item.price ?? 0), 0);
+  const pricedCount = items.filter((item) => item.price !== undefined).length;
 
   return (
     <div>
@@ -156,6 +171,13 @@ export default function TodosManager({
                   sort={sort}
                   onSort={toggleSort}
                 />
+                <SortHeader
+                  label={t("table.price")}
+                  sortKey="price"
+                  sort={sort}
+                  onSort={toggleSort}
+                  className="text-right"
+                />
                 <th className="px-4 py-3 text-right">{tCommon("actions")}</th>
               </tr>
             </thead>
@@ -191,6 +213,9 @@ export default function TodosManager({
                         <span className="text-muted">—</span>
                       )}
                     </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap text-foreground tabular-nums">
+                      {item.price !== undefined ? euro(item.price) : <span className="text-muted">—</span>}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-4">
                         <button
@@ -212,6 +237,18 @@ export default function TodosManager({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {items.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-baseline justify-end gap-x-3 gap-y-1 rounded-lg border border-border bg-accent-soft/20 px-4 py-3">
+          <span className="text-xs font-medium tracking-wide text-muted uppercase">{t("totalCost")}</span>
+          <span className="font-serif text-xl text-foreground tabular-nums">{euro(totalCost)}</span>
+          {pricedCount < items.length && (
+            <span className="w-full text-right text-xs text-muted">
+              {t("totalCostNote", { priced: pricedCount, total: items.length })}
+            </span>
+          )}
         </div>
       )}
 

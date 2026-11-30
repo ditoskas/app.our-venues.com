@@ -17,6 +17,7 @@ export interface SerializedTodoItem {
   scheduleAt?: string;
   // Full ISO timestamp.
   completedAt?: string;
+  price?: number; // EUR
 }
 
 export default function TodoItemForm({
@@ -62,6 +63,21 @@ export default function TodoItemForm({
           defaultValue={initialItem?.scheduleAt}
           pickLabel={t("pickDate")}
           invalidMessage={t("invalidDateTime")}
+        />
+      </Field>
+
+      <Field label={t("price")}>
+        {/* Text + inputMode, not type="number": the Greek keyboard types a
+            decimal comma, which a number input rejects. */}
+        <input
+          name="price"
+          inputMode="decimal"
+          autoComplete="off"
+          pattern="[0-9]+([.,][0-9]{1,2})?"
+          title={t("priceHint")}
+          placeholder="0,00"
+          defaultValue={initialItem?.price !== undefined ? String(initialItem.price).replace(".", ",") : ""}
+          className="input"
         />
       </Field>
 
