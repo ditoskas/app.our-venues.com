@@ -139,7 +139,8 @@ export const demoNewFeatures: Migration = {
         husband: { firstName: demo.husband[0], lastName: demo.husband[1] },
         wife: { firstName: demo.wife[0], lastName: demo.wife[1] },
         celebrationDate: demo.date,
-        price: demo.price,
+        // (price: demo.price was here — Celebration.price is gone; income now
+        // comes from the cost analysis. Applied migration, kept otherwise as is.)
         activeLanguages: ["el"],
         isSitePublic: false,
         createdAt: new Date(),

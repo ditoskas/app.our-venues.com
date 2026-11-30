@@ -1,5 +1,4 @@
 import type { Db } from "mongodb";
-import type { Celebration } from "../celebrations";
 import type { Migration } from "./index";
 
 // Prices (EUR) for the seeded demo celebrations, so the dashboard's income
@@ -15,7 +14,9 @@ export const demoPrices: Migration = {
   id: "20261129-01-demo-prices",
   description: "Set prices on the demo celebrations that have none",
   async up(db: Db) {
-    const col = db.collection<Celebration>("Celebrations");
+    // Untyped: Celebration.price no longer exists (income = cost analysis);
+    // kept as applied, it only matters on a fresh database.
+    const col = db.collection("Celebrations");
     const updated: string[] = [];
     for (const [title, price] of Object.entries(DEMO_PRICES)) {
       const res = await col.updateOne({ title, price: { $exists: false } }, { $set: { price } });

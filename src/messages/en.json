@@ -588,7 +588,8 @@
         "description": "Description",
         "scheduleAt": "Scheduled",
         "completedAt": "Completed",
-        "price": "Price"
+        "price": "Price",
+        "remindOn": "Reminder emails on"
       },
       "form": {
         "title": "Title",
@@ -601,7 +602,9 @@
         "saveSubmit": "Save changes",
         "saving": "Saving…",
         "price": "Price (€)",
-        "priceHint": "An amount in euros, e.g. 250 or 12,50"
+        "priceHint": "An amount in euros, e.g. 250 or 12,50",
+        "remind": "Send reminder emails",
+        "remindNote": "The couple is emailed 1 day and 1 hour before the scheduled time (needs a date; not sent once completed)."
       },
       "edit": "Edit",
       "delete": "Delete",
@@ -639,9 +642,7 @@
       "loginPasswordHint": "Needed only to create a login for this email (at least {min} characters). Doesn't change an existing login.",
       "storageQuota": "Storage quota (MB)",
       "storageQuotaPlaceholder": "No own limit",
-      "storageQuotaHint": "Max space this celebration's images can use. Leave empty to share the professional's total. Uploads always count toward that total too.",
-      "price": "Price (€)",
-      "pricePlaceholder": "e.g. 1500"
+      "storageQuotaHint": "Max space this celebration's images can use. Leave empty to share the professional's total. Uploads always count toward that total too."
     },
     "archive": {
       "archive": "Archive",
@@ -663,7 +664,6 @@
       "forbidden": "You don't have access to this page.",
       "subdomainClash": "This change clashes with another celebration's reservation of the subdomain \"{label}\". Change the subdomain first.",
       "storageQuotaInvalid": "Storage quota must be a whole number of MB (at least 1).",
-      "priceInvalid": "Price must be a number of 0 or more.",
       "storageQuotaTooLarge": "A celebration's storage quota can't exceed the professional's total ({quota}).",
       "archived": "This celebration is archived and can no longer be changed.",
       "archiveUnavailable": "The archive service is unavailable right now. Try again in a few minutes."
@@ -795,6 +795,18 @@
       "expires": "Expires in {minutes} minutes",
       "neverShare": "Never share this code with anyone.",
       "ignore": "If you didn't ask for it, you can ignore this email."
+    },
+    "guestConfirmed": {
+      "subject": "{guest} will attend — {people}",
+      "title": "New attendance confirmation",
+      "greeting": "Hello {name},",
+      "greetingNoName": "Hello,",
+      "intro": "{guest} confirmed attendance for {celebration}.",
+      "people": "{count, plural, one {# person} other {# people}}",
+      "phone": "Phone: {phone}",
+      "email": "Email: {email}",
+      "button": "Open the guest list",
+      "footnote": "You're receiving this because you're the couple of {celebration}."
     }
   },
   "errorPage": {

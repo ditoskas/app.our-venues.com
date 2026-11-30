@@ -18,6 +18,7 @@ export interface SerializedTodoItem {
   // Full ISO timestamp.
   completedAt?: string;
   price?: number; // EUR
+  remind?: boolean;
 }
 
 export default function TodoItemForm({
@@ -82,6 +83,19 @@ export default function TodoItemForm({
           className="input"
         />
       </Field>
+
+      <div className="flex flex-col gap-1">
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input
+            type="checkbox"
+            name="remind"
+            defaultChecked={!!initialItem?.remind}
+            className="h-4 w-4 rounded border-border accent-accent-dark"
+          />
+          {t("remind")}
+        </label>
+        <p className="pl-6 text-xs text-muted">{t("remindNote")}</p>
+      </div>
 
       <label className="flex items-center gap-2 text-sm text-foreground">
         <input

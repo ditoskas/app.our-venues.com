@@ -737,11 +737,20 @@ function readTodoItemForm(
   const completedAt =
     formData.get("completed") === "on" ? (existing?.completedAt ?? new Date()) : undefined;
 
+  // Reminders (worker: TodoRemindersJob). What was already sent is kept only
+  // while the date stays the same and reminders stay on — a new date or
+  // turning them back on sends them again.
+  const remind = formData.get("remind") === "on";
+  const sameDate = (existing?.scheduleAt?.getTime() ?? null) === (scheduleAt?.getTime() ?? null);
+  const remindersSent = remind && existing?.remind && sameDate ? existing.remindersSent : undefined;
+
   return {
     title,
     ...(description ? { description } : {}),
     ...(scheduleAt ? { scheduleAt } : {}),
     ...(price !== undefined ? { price } : {}),
+    ...(remind ? { remind } : {}),
+    ...(remindersSent ? { remindersSent } : {}),
     ...(completedAt ? { completedAt } : {}),
   };
 }

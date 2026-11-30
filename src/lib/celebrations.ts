@@ -226,6 +226,12 @@ export interface TodoItem {
   scheduleAt?: Date;
   completedAt?: Date;
   price?: number; // EUR, 2 decimals; the Todo tab shows the total
+  // Email the couple 1 day and 1 hour before scheduleAt (the worker's
+  // TodoRemindersJob, every minute). Only for open todos with a date.
+  remind?: boolean;
+  // Written by the worker when each reminder went out (so it's sent once);
+  // cleared by the app when the date changes or reminders are turned back on.
+  remindersSent?: { day?: Date; hour?: Date };
 }
 
 // One service the professional provides for this celebration (Cost analysis
@@ -290,9 +296,6 @@ export interface Celebration {
   // professional's total. Either way its files also count toward that
   // total, which is enforced separately (lib/uploads.ts assertStorageQuota).
   storageQuotaMB?: number;
-  // What the professional charges for this celebration, in EUR (Root/the
-  // Professional set it; feeds the dashboard's income chart). Unset = 0.
-  price?: number;
   // Archiving (see CLAUDE.md "Archiving"). archiveRequestedAt is set by the
   // app when someone clicks Archive and locks the celebration from then on;
   // the worker (worker.app-our-venues.com) sets archivedAt + archiveKey +
@@ -334,7 +337,6 @@ export interface CelebrationInput {
   husband: Spouse;
   wife: Spouse;
   storageQuotaMB?: number;
-  price?: number;
 }
 
 // Fields edited from the View page's "Celebration Info" tab — kept separate
@@ -395,7 +397,7 @@ export async function getCelebrationByGuid(guid: string): Promise<Celebration | 
 }
 
 export async function createCelebration(input: CelebrationInput): Promise<Celebration> {
-  const { storageQuotaMB, price, ...rest } = input;
+  const { storageQuotaMB, ...rest } = input;
   const doc: Omit<Celebration, "_id"> = {
     ...rest,
     // New celebrations take RSVPs by default; untick "Show Reservation" in
@@ -404,7 +406,6 @@ export async function createCelebration(input: CelebrationInput): Promise<Celebr
     // The starting checklist for its type (docs/default-todo-list-items*.md).
     todos: defaultTodos(rest.type),
     ...(storageQuotaMB !== undefined ? { storageQuotaMB } : {}),
-    ...(price !== undefined ? { price } : {}),
     guid: randomUUID(),
     activeLanguages: DEFAULT_ACTIVE_LANGUAGES,
     createdAt: new Date(),
@@ -414,16 +415,14 @@ export async function createCelebration(input: CelebrationInput): Promise<Celebr
   return { ...doc, _id: result.insertedId } as Celebration;
 }
 
-// An empty quota/price removes the field (quota: back to sharing the
-// professional's total) rather than storing null.
+// An empty quota removes the field (back to sharing the professional's
+// total) rather than storing null.
 export async function updateCelebration(id: string, input: CelebrationInput): Promise<void> {
-  const { storageQuotaMB, price, ...rest } = input;
+  const { storageQuotaMB, ...rest } = input;
   const set: Record<string, unknown> = { ...rest };
   const unset: Record<string, ""> = {};
   if (storageQuotaMB !== undefined) set.storageQuotaMB = storageQuotaMB;
   else unset.storageQuotaMB = "";
-  if (price !== undefined) set.price = price;
-  else unset.price = "";
   const col = await celebrationsCollection();
   await col.updateOne({ _id: new ObjectId(id) }, { $set: set, $unset: unset });
 }
@@ -764,6 +763,13 @@ export async function deleteCelebration(id: string): Promise<void> {
 }
 
 // The whole selection is saved at once from the Cost analysis tab.
+// What the professional gets for the celebration: the agreed prices of the
+// services picked in its Cost analysis (EUR). Feeds the dashboard's income
+// chart (replaced the old hand-typed Celebration.price).
+export function celebrationIncome(celebration: Pick<Celebration, "costAnalysis">): number {
+  return (celebration.costAnalysis ?? []).reduce((sum, item) => sum + item.price, 0);
+}
+
 export async function setCelebrationCostAnalysis(id: string, items: CostAnalysisItem[]): Promise<void> {
   const col = await celebrationsCollection();
   await col.updateOne({ _id: new ObjectId(id) }, { $set: { costAnalysis: items } });

@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Plus, Pencil, ExternalLink, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { Plus, Pencil, ExternalLink, ArrowUp, ArrowDown, ArrowUpDown, Bell } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import FormDialog from "@/components/FormDialog";
 import TodoItemForm, { type SerializedTodoItem } from "./TodoItemForm";
@@ -193,6 +193,15 @@ export default function TodosManager({
                       <span className={done ? "text-muted line-through" : "text-foreground"}>
                         {item.title}
                       </span>
+                      {item.remind && !done && item.scheduleAt && (
+                        <span
+                          title={t("table.remindOn")}
+                          aria-label={t("table.remindOn")}
+                          className="ml-1.5 inline-flex align-middle text-accent-dark"
+                        >
+                          <Bell size={12} aria-hidden="true" />
+                        </span>
+                      )}
                       {/* Description column is hidden on small screens — show it here instead. */}
                       {item.description && (
                         <p className="mt-0.5 text-xs text-muted md:hidden">{item.description}</p>

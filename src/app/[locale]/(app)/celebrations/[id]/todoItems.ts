@@ -13,5 +13,6 @@ export function serializeTodos(celebration: Celebration): SerializedTodoItem[] {
     scheduleAt: item.scheduleAt ? item.scheduleAt.toISOString().slice(0, 16) : undefined,
     completedAt: item.completedAt?.toISOString(),
     price: item.price,
+    remind: item.remind ?? false,
   }));
 }
