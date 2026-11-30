@@ -13,14 +13,25 @@ const TABS = [
   { key: "guests", segment: "guests" },
   { key: "todos", segment: "todos" },
   { key: "domain", segment: "domain" },
+  // Root / the owning Professional only (prices and margins) — see layout.tsx.
+  { key: "costAnalysis", segment: "cost-analysis" },
 ] as const;
 
 // Tab bar from md up; on phones a dropdown (MobileSectionSelect) instead.
-export default function CelebrationTabsNav({ celebrationId }: { celebrationId: string }) {
+export default function CelebrationTabsNav({
+  celebrationId,
+  showCostAnalysis,
+}: {
+  celebrationId: string;
+  showCostAnalysis: boolean;
+}) {
   const pathname = usePathname();
   const t = useTranslations("celebrations.tabs");
   const base = `/celebrations/${celebrationId}`;
-  const tabs = TABS.map((tab) => ({ key: tab.key, href: tab.segment ? `${base}/${tab.segment}` : base }));
+  const tabs = TABS.filter((tab) => tab.key !== "costAnalysis" || showCostAnalysis).map((tab) => ({
+    key: tab.key,
+    href: tab.segment ? `${base}/${tab.segment}` : base,
+  }));
   // Deeper pages (e.g. a seating layout under events/…) belong to their tab.
   const active =
     tabs.find((tab) => pathname === tab.href) ??

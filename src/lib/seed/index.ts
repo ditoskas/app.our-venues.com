@@ -18,6 +18,7 @@
 // mirrored in README.md.
 import { ensureUserIndexes } from "../users";
 import { ensureCelebrationIndexes } from "../celebrations";
+import { ensureServiceIndexes } from "../services";
 import { ensureSubdomainReservationIndexes } from "../subdomainReservations";
 import { ensureGuestAccessIndexes } from "../guestAccess";
 import { PROFESSIONAL_SEED } from "./data/professional";
@@ -37,6 +38,7 @@ const CELEBRATION_SEEDS = [WEDDING_DIMITRIS_MARIA, WEDDING_NIKOS_ELENI, CHRISTEN
 export async function runSeeders(): Promise<void> {
   await ensureUserIndexes();
   await ensureCelebrationIndexes();
+  await ensureServiceIndexes();
   await ensureSubdomainReservationIndexes();
   await ensureGuestAccessIndexes();
 

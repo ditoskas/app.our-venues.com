@@ -76,7 +76,9 @@ export default function TodoItemForm({
           pattern="[0-9]+([.,][0-9]{1,2})?"
           title={t("priceHint")}
           placeholder="0,00"
-          defaultValue={initialItem?.price !== undefined ? String(initialItem.price).replace(".", ",") : ""}
+          defaultValue={
+            initialItem?.price !== undefined ? (Number.isInteger(initialItem.price) ? String(initialItem.price) : initialItem.price.toFixed(2)).replace(".", ",") : ""
+          }
           className="input"
         />
       </Field>

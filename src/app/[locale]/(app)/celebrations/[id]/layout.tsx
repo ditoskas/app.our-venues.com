@@ -18,7 +18,7 @@ export default async function CelebrationLayout({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { celebration } = await requireCelebrationAccess(id);
+  const { user, celebration } = await requireCelebrationAccess(id);
   const t = await getTranslations("celebrations");
 
   return (
@@ -37,7 +37,7 @@ export default async function CelebrationLayout({
         <ArchiveBanner celebrationId={id} info={archiveInfo(celebration)} />
       )}
 
-      <CelebrationTabsNav celebrationId={id} />
+      <CelebrationTabsNav celebrationId={id} showCostAnalysis={user.role !== "Couple"} />
 
       {/* Archived = read-only: a disabled fieldset disables every input and
           button of every tab at once (the actions refuse changes anyway). */}

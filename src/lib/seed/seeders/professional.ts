@@ -1,6 +1,7 @@
 import { logAction } from "../../logActions";
 import { createProfessional, listProfessionals, setProfessionalLogo } from "../../professionals";
 import { saveProfessionalLogoFromPath } from "../../uploads";
+import { ensureDefaultServices } from "../../services";
 import type { ProfessionalSeed } from "../types";
 
 // Idempotent by companyName. Returns the (new or existing) professional's id.
@@ -17,6 +18,7 @@ export async function seedProfessional(seed: ProfessionalSeed): Promise<string> 
     logoFilename = await saveProfessionalLogoFromPath(professionalId, logoSourcePath);
     await setProfessionalLogo(professionalId, logoFilename);
   }
+  await ensureDefaultServices(professionalId);
 
   await logAction({
     userId: "system",

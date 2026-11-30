@@ -31,6 +31,7 @@ import {
 import { isPasswordLongEnough, MIN_PASSWORD_LENGTH } from "@/lib/passwordRules";
 import { routing } from "@/i18n/routing";
 import { optimizeImageFile } from "@/lib/images";
+import { deleteServicesForProfessional, ensureDefaultServices } from "@/lib/services";
 
 export interface ProfessionalFormState {
   error?: string;
@@ -245,6 +246,14 @@ export async function createProfessionalAction(
     await setProfessionalLogo(professional._id.toString(), filename);
   }
 
+  // Their starting price list (docs/professional-services.md) — best-effort,
+  // the professional is saved either way.
+  try {
+    await ensureDefaultServices(professional._id.toString());
+  } catch (err) {
+    console.error("[professionals] default services failed:", err);
+  }
+
   await logAction({
     userId: (await getCurrentUserId()) ?? "system",
     type: "success",
@@ -327,6 +336,7 @@ export async function deleteProfessionalAction(id: string): Promise<void> {
 
   await deleteProfessional(id);
   await deleteProfessionalImages(id);
+  await deleteServicesForProfessional(id);
 
   await logAction({
     userId: (await getCurrentUserId()) ?? "system",

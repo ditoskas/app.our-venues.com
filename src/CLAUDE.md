@@ -366,6 +366,9 @@ page/action re-checks on its own.
 | Users (`/users`) | — | own login (read-only) + Couple users of own celebrations (CRUD) | ✗ |
 | Professionals, Settings, Couples/Story/Events/Guests placeholders | ✓ | ✗ | ✗ |
 | Profile | ✓ | ✓ | ✓ |
+| Dashboard (charts) | all | own celebrations | ✗ |
+| Services (`/services`) | via "Act as" | own (CRUD) | ✗ |
+| Celebration "Cost analysis" tab | ✓ | own | ✗ (hidden + 404) |
 
 - Navbar items and dashboard cards per role come from
   `lib/roleAccess.ts` (`NAV_KEYS_BY_ROLE`, `DASHBOARD_SECTIONS_BY_ROLE`,
@@ -1657,6 +1660,47 @@ tooltip on hover and keyboard focus, and a "Show as table" view; the two type
 colors were checked with the dataviz validator against the white surface.
 Recovered from the 2026-08 snapshot.
 
+## Services & cost analysis
+
+A professional's own price list and, per celebration, what they actually
+charged. **Never visible to a Couple** (prices and margins).
+
+- **Services** (`lib/services.ts`, collection `Services`, index
+  `{professionalId, title}`): `professionalId`, `title`, `price?` (EUR,
+  the usual price), `appliesTo` (`"Both" | "Marriage" | "Christening"`,
+  client-safe in `lib/serviceAppliesTo.ts`), `createdAt`/`updatedAt`. Page
+  `/services` (`app/[locale]/(app)/services/`, nav item for Professionals
+  only — Root uses "Act as"): search + table/cards + FormDialog CRUD; actions
+  take `professionalId` from the session and check ownership; logged under
+  category `"Services"`. Deleting a professional deletes their services.
+- **Defaults**: `docs/professional-services.md`, one title per line
+  (`lib/docLists.ts`, the same reader as the default todos).
+  `ensureDefaultServices()` adds them — `appliesTo: "Both"`, no price — only
+  to a professional with **no** services: on create (admin action + seeder)
+  and, for existing ones, migration `20261201-01-default-services`.
+- **Cost analysis tab** (`celebrations/[id]/cost-analysis/`, after Domain;
+  hidden for a Couple in `CelebrationTabsNav` via `layout.tsx`, and the page
+  `notFound()`s): the owning professional's services that apply to the
+  celebration's type, plus any picked earlier that no longer do ("no longer
+  offered"). Tick + agreed price (prefilled with the list price), live total
+  and "at list prices" comparison. Saved as `Celebration.costAnalysis:
+  CostAnalysisItem[]` (`serviceId`, `title` + `listPrice` **copied** at save
+  so renames/deletes don't change history, `price` agreed) by
+  `saveCostAnalysisAction` — one `$set`, refuses a Couple, re-reads titles and
+  list prices server-side and accepts only that professional's services (or
+  ones already saved). Empty price → list price; no list price → error.
+  The form is submitted by hand (`onSubmit` + `startTransition`), not
+  `<form action>`: React 19's post-action form reset cleared the controlled
+  checkboxes in the DOM.
+- **Dashboard**: a "Dashboard" nav item for Root and Professionals
+  (`navHref("dashboard")` = `/`), and an **"Income by service"** chart
+  (`HorizontalBarChart.tsx`): agreed prices per service in the chosen year
+  (by celebration date, Europe/Athens), stacked Marriage/Christening with the
+  existing validated colors, largest first, hover/focus tooltip, "Show as
+  table". A Professional sees services under their current title; Root sees
+  saved titles across professionals. The income chart still uses
+  `Celebration.price`.
+
 ## Christening themes
 
 `Celebration.childName` (the baby's name) and `Celebration.childGender`
@@ -1741,7 +1785,9 @@ every existing celebration, since the public site started honouring it —
 before, the Reservation page always showed; new celebrations get it `true` in
 `createCelebration()`), and `20261130-02-optimize-images` (web-size versions
 of every stored image — see "File uploads"; repoints filenames with
-conditional updates, skips archived celebrations).
+conditional updates, skips archived celebrations), and
+`20261201-01-default-services` (the default services for every professional
+that has none — see "Services & cost analysis").
 
 `runMigrations()` is **not awaited** at boot (`instrumentation.ts`), so a slow
 migration never keeps the app from answering after a deploy — write each one
