@@ -712,12 +712,22 @@ function parseOptionalDateTime(value: FormDataEntryValue | null): Date | undefin
 
 // `completed` is a checkbox: ticking it stamps completedAt now, but re-saving
 // an already-completed todo keeps its original completion time.
+// `price` (EUR) is optional; "12,50" and "12.50" both work, rounded to cents.
+// Errors are keys under celebrations.todos.errors.
 function readTodoItemForm(
   formData: FormData,
   existing?: TodoItem
-): { error: string } | Omit<TodoItem, "id"> {
+): { error: "titleRequired" | "priceInvalid" } | Omit<TodoItem, "id"> {
   const title = String(formData.get("title") ?? "").trim();
-  if (!title) return { error: "required" };
+  if (!title) return { error: "titleRequired" };
+
+  const rawPrice = String(formData.get("price") ?? "").trim().replace(",", ".");
+  let price: number | undefined;
+  if (rawPrice) {
+    const value = Number(rawPrice);
+    if (!Number.isFinite(value) || value < 0 || value > 10_000_000) return { error: "priceInvalid" };
+    price = Math.round(value * 100) / 100;
+  }
 
   const description = String(formData.get("description") ?? "").trim() || undefined;
   const scheduleAt = parseOptionalDateTime(formData.get("scheduleAt"));
@@ -728,6 +738,7 @@ function readTodoItemForm(
     title,
     ...(description ? { description } : {}),
     ...(scheduleAt ? { scheduleAt } : {}),
+    ...(price !== undefined ? { price } : {}),
     ...(completedAt ? { completedAt } : {}),
   };
 }
@@ -747,7 +758,7 @@ export async function createTodoItemAction(
   if ("error" in access) return { error: access.error };
 
   const parsed = readTodoItemForm(formData);
-  if ("error" in parsed) return { error: tTodos("titleRequired") };
+  if ("error" in parsed) return { error: tTodos(parsed.error) };
 
   const newItem = await addTodoItem(celebrationId, parsed);
 
@@ -782,7 +793,7 @@ export async function updateTodoItemAction(
   if (!existing) return { error: t("notFound") };
 
   const parsed = readTodoItemForm(formData, existing);
-  if ("error" in parsed) return { error: tTodos("titleRequired") };
+  if ("error" in parsed) return { error: tTodos(parsed.error) };
 
   await updateTodoItem(celebrationId, itemId, parsed);
 
@@ -814,15 +825,11 @@ export async function setTodoCompletedAction(
   const existing = celebration.todos?.find((item) => item.id === itemId);
   if (!existing) return;
 
-  const { title, description, scheduleAt } = existing;
-  const rest: Omit<TodoItem, "id" | "completedAt"> = {
-    title,
-    ...(description ? { description } : {}),
-    ...(scheduleAt ? { scheduleAt } : {}),
-  };
-  const next: Omit<TodoItem, "id"> = completed
-    ? { ...rest, completedAt: existing.completedAt ?? new Date() }
-    : rest;
+  // Everything but completedAt is kept as it is (incl. the price).
+  const next: Omit<TodoItem, "id"> = { ...existing };
+  delete (next as Partial<TodoItem>).id;
+  if (completed) next.completedAt = existing.completedAt ?? new Date();
+  else delete next.completedAt;
   await updateTodoItem(celebrationId, itemId, next);
 
   await logAction({
