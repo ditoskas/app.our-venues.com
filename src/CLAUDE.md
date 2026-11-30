@@ -1915,11 +1915,10 @@ domains by `deployments/deployment-our-venues-celebration-site.yml` — the full
     on navigation — its open state is tied to the pathname it was opened on).
   - `PageHeader` wraps: title + action on one row, the `middle` (search) on its
     own row below on phones; long titles wrap.
-  - Wide tables sit in an `overflow-x-auto` box with a `min-w-[…]`; give the
-    `<table>` the **`data-table`** class when its last column is the row
-    actions — that column then stays pinned to the right edge (globals.css),
-    and on phones it's capped in width with the icons wrapping. Not for
-    tables whose last column is data (e.g. log actions).
+  - Wide tables sit in an `overflow-x-auto` box with a `min-w-[…]` (tablet
+    and up; phones get cards, below). The actions column is styled like any
+    other cell, so the zebra rows run across the whole row — no pinned or
+    separated actions column.
   - **Cards instead of tables on phones** for every list: a card per row
     below `md` (every field visible, vertical scrolling only), the table from
     `md` (`hidden md:block`). Celebrations and Guests have hand-made cards;

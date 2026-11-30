@@ -200,7 +200,7 @@ export default function CelebrationsManager({
 
       {filtered.length > 0 && (
       <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
-        <table className="data-table w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
             <tr>
               <th className="px-4 py-3">{t("table.title")}</th>
