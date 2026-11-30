@@ -1709,7 +1709,10 @@ with prices for the dashboard charts; skips whatever already exists), and
 Company christenings, only where unset), and `20261129-04-public-demos`
 (makes the Test Company "Demo – …" celebrations and "Christening of
 Alexandros" public; the private-site example "Dimitris & Maria Marriage" stays
-as it is).
+as it is), and `20261130-01-reservation-on` (turns "Show Reservation" on for
+every existing celebration, since the public site started honouring it —
+before, the Reservation page always showed; new celebrations get it `true` in
+`createCelebration()`).
 
 ## Guest invitations
 
