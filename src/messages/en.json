@@ -508,13 +508,15 @@
       "empty": "No guests yet.",
       "confirmed": "Confirmed",
       "denied": "Denied",
+      "checkIn": { "entry": "{event}: {time} · {count, plural, one {# person} other {# people}}" },
       "table": {
         "name": "Guest Name",
         "communication": "Communication",
         "expectedAttendees": "Expected Attendees",
         "confirmedAttendees": "Confirmed Attendees",
         "confirmationDate": "Confirmation Date",
-        "tables": "Tables"
+        "tables": "Tables",
+        "checkIn": "Check-in"
       },
       "form": {
         "name": "Guest Name",
@@ -753,5 +755,22 @@
       "neverShare": "Never share this code with anyone.",
       "ignore": "If you didn't ask for it, you can ignore this email."
     }
+  },
+  "errorPage": {
+    "updated": {
+      "title": "The app was updated",
+      "message": "A new version was released while this page was open, so it couldn't save. Reload the page and enter your changes again."
+    },
+    "tooLarge": {
+      "title": "The upload is too large",
+      "message": "The images you chose are too large to send. Use smaller images (or fewer at a time) and save again."
+    },
+    "generic": {
+      "title": "Something went wrong",
+      "message": "This page hit an error. Try again, or reload the page. If it keeps happening, tell us the reference below."
+    },
+    "tryAgain": "Try again",
+    "reload": "Reload page",
+    "reference": "Reference: {digest}"
   }
 }

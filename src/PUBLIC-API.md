@@ -163,7 +163,9 @@ filled it in.
 same as `showMaxGuests`) are plain per-celebration feature toggles for the
 frontend's "Reception Seating", "Happening Now", and "Reservation" nav
 items/pages — show that nav item and its page only when the corresponding
-flag is `true`. Nothing on the backend enforces this; it's the frontend's
+flag is `true` (with `showReservation` off the frontend's `/reservation`
+route is a 404; the Events nav item is likewise hidden while `events` is
+empty). Nothing on the backend enforces this; it's the frontend's
 responsibility to
 read the flag and hide the nav item/route accordingly.
 

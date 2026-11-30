@@ -87,6 +87,7 @@ import {
   validateSpouseLogins,
 } from "../spouses";
 import { LOCALES, localizedLabel } from "./localizedText";
+import { optimizeImageFile } from "@/lib/images";
 import type { AppLocale } from "@/i18n/routing";
 
 export interface CelebrationInfoFormState {
@@ -124,14 +125,16 @@ function parseOptionalDate(value: FormDataEntryValue | null): Date | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
-function getHeroBackgroundFile(formData: FormData): File | null {
+// Web-size version (lib/images.ts) — before the quota check and the S3 write.
+async function getHeroBackgroundFile(formData: FormData): Promise<File | null> {
   const file = formData.get("heroBackground");
-  return file instanceof File && file.size > 0 ? file : null;
+  return file instanceof File && file.size > 0 ? optimizeImageFile(file, "heroBackground") : null;
 }
 
-function getInvitationFile(formData: FormData): File | null {
+// Web-size version (lib/images.ts) — before the quota check and the S3 write.
+async function getInvitationFile(formData: FormData): Promise<File | null> {
   const file = formData.get("invitation");
-  return file instanceof File && file.size > 0 ? file : null;
+  return file instanceof File && file.size > 0 ? optimizeImageFile(file, "invitation") : null;
 }
 
 // Reads `${name}.el` / `${name}.en` / `${name}.ru` (see LocalizedField.tsx,
@@ -211,8 +214,8 @@ export async function updateCelebrationInfoAction(
   // Both images are checked against the celebration's own cap and the
   // owning professional's storage quota together, before anything is
   // written, so a rejected upload never leaves the form half-saved.
-  const heroBackground = getHeroBackgroundFile(formData);
-  const invitation = getInvitationFile(formData);
+  const heroBackground = await getHeroBackgroundFile(formData);
+  const invitation = await getInvitationFile(formData);
   try {
     await assertStorageQuota(
       before.professionalId,
@@ -397,9 +400,10 @@ export interface TimelineItemFormState {
   error?: string;
 }
 
-function getTimelineImageFile(formData: FormData): File | null {
+// Web-size version (lib/images.ts) — before the quota check and the S3 write.
+async function getTimelineImageFile(formData: FormData): Promise<File | null> {
   const file = formData.get("image");
-  return file instanceof File && file.size > 0 ? file : null;
+  return file instanceof File && file.size > 0 ? optimizeImageFile(file, "timeline") : null;
 }
 
 function readTimelineItemForm(
@@ -431,7 +435,7 @@ export async function createTimelineItemAction(
   const parsed = readTimelineItemForm(formData);
   if ("error" in parsed) return { error: tStory("titleRequired") };
 
-  const image = getTimelineImageFile(formData);
+  const image = await getTimelineImageFile(formData);
   let imageFilename: string | undefined;
   if (image) {
     try {
@@ -483,7 +487,7 @@ export async function updateTimelineItemAction(
   const parsed = readTimelineItemForm(formData);
   if ("error" in parsed) return { error: tStory("titleRequired") };
 
-  const image = getTimelineImageFile(formData);
+  const image = await getTimelineImageFile(formData);
   let imageFilename = existing.imageFilename;
   if (image) {
     // New image first (its quota check credits back the one it replaces),

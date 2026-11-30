@@ -12,12 +12,13 @@ export async function register() {
 
     // Run-once data migrations (lib/migrations), after seeding so they also
     // apply to a freshly seeded database. Same rule: never crash the app; a
-    // failed migration is retried on the next boot.
+    // failed migration is retried on the next boot. Not awaited: a slow one
+    // (e.g. re-encoding every stored image) mustn't keep the app from
+    // answering after a deploy — migrations are written to be safe next to
+    // live requests.
     const { runMigrations } = await import("./lib/migrations");
-    try {
-      await runMigrations();
-    } catch (err) {
+    void runMigrations().catch((err) => {
       console.error("Migrations failed at startup:", err);
-    }
+    });
   }
 }

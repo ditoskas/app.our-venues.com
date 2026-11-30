@@ -53,7 +53,17 @@ export default async function GuestsTabPage({
     inviteCount: item.inviteCount,
     inviteOpenedAt: item.inviteOpenedAt?.toISOString(),
     tableAssignments: item.tableAssignments,
+    attendance: Object.entries(item.attendance ?? {}).map(([eventId, a]) => ({
+      eventId,
+      attendedAt: new Date(a.attendedAt).toISOString(),
+      actualParticipants: a.actualParticipants,
+    })),
   }));
+
+  // Every event's title, for the check-in column (check-ins are per event).
+  const eventTitles: Record<string, string> = Object.fromEntries(
+    (celebration.events ?? []).map((event) => [event.id, localizedLabel(event.title)])
+  );
 
   // Events with seating and their tables (placeholders excluded), with each
   // table's reserved seats computed from the guest list.
@@ -106,7 +116,13 @@ export default async function GuestsTabPage({
         initialValue={templates as LocalizedText}
         activeLanguages={getActiveLanguages(celebration)}
       />
-      <GuestsManager celebrationId={id} items={items} invite={invite} seatingEvents={seatingEvents} />
+      <GuestsManager
+        celebrationId={id}
+        items={items}
+        invite={invite}
+        seatingEvents={seatingEvents}
+        eventTitles={eventTitles}
+      />
     </div>
   );
 }

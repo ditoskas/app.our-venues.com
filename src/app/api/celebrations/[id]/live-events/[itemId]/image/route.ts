@@ -3,7 +3,7 @@ import path from "node:path";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccessCelebration } from "@/lib/celebrationAccess";
 import { getCelebrationById } from "@/lib/celebrations";
-import { readLiveEventImage, MIME_BY_EXT } from "@/lib/uploads";
+import { readLiveEventImage, contentTypeFor } from "@/lib/uploads";
 
 export async function GET(
   _request: Request,
@@ -35,7 +35,7 @@ export async function GET(
     const ext = path.extname(item.imageFilename);
     return new NextResponse(new Uint8Array(data), {
       headers: {
-        "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+        "Content-Type": contentTypeFor(ext),
         "Cache-Control": "private, max-age=300",
       },
     });

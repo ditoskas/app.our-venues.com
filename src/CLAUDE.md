@@ -1275,6 +1275,18 @@ it or just start real from day one.
   `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` (optional — otherwise the SDK's
   default credential chain); `S3_ENDPOINT` + `S3_FORCE_PATH_STYLE=true`
   only for an S3-compatible server (the docker-compose `s3` service).
+- **Every browser-uploaded image is converted to a web-size version first**
+  (`lib/images.ts`, sharp): EXIF-rotated, metadata (incl. GPS) stripped,
+  longest side capped per kind (hero 2560, invitation/timeline/live event
+  1600, logo 800 px), saved as JPEG q82 — PNG only if really transparent;
+  GIF/SVG untouched. Done in each upload path (`get*File()` in the celebration
+  and professional actions, the live-events POST) **before** the quota check,
+  so quotas count the small file. Existing images were converted by migration
+  `20261130-02-optimize-images`. Routes pick Content-Type with
+  `contentTypeFor()` (case-insensitive, knows `.jpeg`).
+- **S3 client timeouts** (`lib/s3.ts`): connect 5 s, request 15 s, with the
+  SDK's retries — without them a stalled connection hung a save until nginx
+  answered 504 at 60 s.
 - **Browsers never talk to S3 directly** — files are still streamed through
   the existing API routes (below), which do the auth/ownership checks. So
   the bucket can (and should) stay fully private, and `PUBLIC-API.md`
@@ -1552,7 +1564,9 @@ automatically when the connection returns (**Sync** button as fallback).
   devices syncing in any order converge; a late sync of an older check-in is
   ignored. Records are validated (`parseCheckinRecords`: integers 0–100, not
   more than a day in the future). `attendance` is preserved by
-  `updateGuestItem()`.
+  `updateGuestItem()`. The admin Guests tab shows it in a "Check-in" column /
+  card field ("event: time · n people", time in Europe/Athens) — it's
+  separate from the RSVP `confirmationDate`, which check-in never changes.
 - **Offline**: the service worker `GET /api/site/checkin-sw` (header
   `Service-Worker-Allowed: /`, registered by the page with scope
   `<basePath>/checkin`) caches the page (network-first, cache key without the
@@ -1709,7 +1723,16 @@ with prices for the dashboard charts; skips whatever already exists), and
 Company christenings, only where unset), and `20261129-04-public-demos`
 (makes the Test Company "Demo – …" celebrations and "Christening of
 Alexandros" public; the private-site example "Dimitris & Maria Marriage" stays
-as it is).
+as it is), and `20261130-01-reservation-on` (turns "Show Reservation" on for
+every existing celebration, since the public site started honouring it —
+before, the Reservation page always showed; new celebrations get it `true` in
+`createCelebration()`), and `20261130-02-optimize-images` (web-size versions
+of every stored image — see "File uploads"; repoints filenames with
+conditional updates, skips archived celebrations).
+
+`runMigrations()` is **not awaited** at boot (`instrumentation.ts`), so a slow
+migration never keeps the app from answering after a deploy — write each one
+to be safe next to live requests (conditional updates, write-new-then-delete).
 
 ## Guest invitations
 
@@ -1875,6 +1898,17 @@ domains by `deployments/deployment-our-venues-celebration-site.yml` — the full
 
 ## Conventions
 
+- **Errors and upload size**: `app/[locale]/(app)/error.tsx` (keeps the
+  navbar) and `app/[locale]/error.tsx` (login, standalone pages) render
+  `components/ErrorScreen.tsx` instead of Next's bare crash screen. It
+  recognises a Server Action from an older deployment
+  (`unstable_isUnrecognizedActionError` → "The app was updated, reload") and an
+  over-limit upload ("Body exceeded" → "too large"); anything else gets a
+  generic message with Try again / Reload and the error digest (match it in
+  the PM2 error log). Image uploads go through Server Actions, so
+  `experimental.serverActions.bodySizeLimit` in `next.config.ts` is `25mb`
+  (Next's default 1 MB rejected ordinary phone photos); nginx allows 60 MB,
+  storage quotas still apply on top.
 - **Mobile (≥ 360px wide must work, no page-level horizontal scroll)**:
   - `Navbar.tsx` shows the links + user menu inline from `md`; below it a menu
     button opens a panel with the same links, Profile and Logout (it closes

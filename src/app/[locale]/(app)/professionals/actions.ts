@@ -30,6 +30,7 @@ import {
 } from "@/lib/users";
 import { isPasswordLongEnough, MIN_PASSWORD_LENGTH } from "@/lib/passwordRules";
 import { routing } from "@/i18n/routing";
+import { optimizeImageFile } from "@/lib/images";
 
 export interface ProfessionalFormState {
   error?: string;
@@ -97,9 +98,10 @@ function readLoginPassword(formData: FormData): string {
   return String(formData.get("loginPassword") ?? "");
 }
 
-function getLogoFile(formData: FormData): File | null {
+// Web-size version (lib/images.ts) — before the quota check and the S3 write.
+async function getLogoFile(formData: FormData): Promise<File | null> {
   const file = formData.get("logo");
-  return file instanceof File && file.size > 0 ? file : null;
+  return file instanceof File && file.size > 0 ? optimizeImageFile(file, "logo") : null;
 }
 
 function toLoggable(professional: Professional) {
@@ -217,7 +219,7 @@ export async function createProfessionalAction(
   // A new professional has no files yet, so the logo alone must fit the quota
   // — checked before creating anything so a rejected logo doesn't leave a
   // half-created professional behind.
-  const logo = getLogoFile(formData);
+  const logo = await getLogoFile(formData);
   const quotaBytes = storageQuotaMB(parsed) * BYTES_PER_MB;
   if (logo && logo.size > quotaBytes) {
     const tCommon = await getTranslations("common");
@@ -283,7 +285,7 @@ export async function updateProfessionalAction(
     return { error: t("updateFailed") };
   }
 
-  const logo = getLogoFile(formData);
+  const logo = await getLogoFile(formData);
   let logoFilename = before.logoFilename;
   let quotaError: string | null = null;
   if (logo) {

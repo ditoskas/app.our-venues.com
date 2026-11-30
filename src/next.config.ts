@@ -4,6 +4,15 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      // Admin forms upload images through Server Actions (Celebration Info
+      // sends hero background + invitation together). The 1 MB default
+      // rejected ordinary phone photos (413 → crash). Storage quotas still
+      // apply on top; nginx allows 60 MB.
+      bodySizeLimit: "25mb",
+    },
+  },
   // /api/public/** (see PUBLIC-API.md) is meant to be called directly from
   // frontend.our-venues.com, which runs on a different origin/port — the
   // browser blocks that without an explicit CORS allow. These routes have
