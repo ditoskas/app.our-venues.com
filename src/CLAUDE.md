@@ -1878,6 +1878,17 @@ domains by `deployments/deployment-our-venues-celebration-site.yml` — the full
 
 ## Conventions
 
+- **Errors and upload size**: `app/[locale]/(app)/error.tsx` (keeps the
+  navbar) and `app/[locale]/error.tsx` (login, standalone pages) render
+  `components/ErrorScreen.tsx` instead of Next's bare crash screen. It
+  recognises a Server Action from an older deployment
+  (`unstable_isUnrecognizedActionError` → "The app was updated, reload") and an
+  over-limit upload ("Body exceeded" → "too large"); anything else gets a
+  generic message with Try again / Reload and the error digest (match it in
+  the PM2 error log). Image uploads go through Server Actions, so
+  `experimental.serverActions.bodySizeLimit` in `next.config.ts` is `25mb`
+  (Next's default 1 MB rejected ordinary phone photos); nginx allows 60 MB,
+  storage quotas still apply on top.
 - **Mobile (≥ 360px wide must work, no page-level horizontal scroll)**:
   - `Navbar.tsx` shows the links + user menu inline from `md`; below it a menu
     button opens a panel with the same links, Profile and Logout (it closes
