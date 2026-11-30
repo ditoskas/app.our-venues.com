@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import path from "node:path";
 import { getCelebrationByGuid } from "@/lib/celebrations";
-import { readTimelineImage, MIME_BY_EXT } from "@/lib/uploads";
+import { readTimelineImage, contentTypeFor } from "@/lib/uploads";
 
 // Public, unauthenticated counterpart to
 // /api/celebrations/[id]/timeline/[itemId]/image — see PUBLIC-API.md. A
@@ -33,7 +33,7 @@ export async function GET(
     const ext = path.extname(item.imageFilename);
     return new NextResponse(new Uint8Array(data), {
       headers: {
-        "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+        "Content-Type": contentTypeFor(ext),
         "Cache-Control": "public, max-age=300",
       },
     });

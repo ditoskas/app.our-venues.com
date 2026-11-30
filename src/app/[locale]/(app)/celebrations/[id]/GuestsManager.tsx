@@ -38,6 +38,7 @@ export default function GuestsManager({
   items,
   invite,
   seatingEvents,
+  eventTitles,
 }: {
   celebrationId: string;
   items: SerializedGuestItem[];
@@ -45,6 +46,8 @@ export default function GuestsManager({
   // Events with seating and their tables (guests/page.tsx). Empty → no
   // Tables column and no "Assign table" action.
   seatingEvents: SeatingEventOption[];
+  // Every event's title by id, for the door check-ins (guests/page.tsx).
+  eventTitles: Record<string, string>;
 }) {
   const hasSeatingEvents = seatingEvents.length > 0;
   const t = useTranslations("celebrations.guests");
@@ -126,6 +129,29 @@ export default function GuestsManager({
             </span>
           );
         })}
+      </div>
+    ) : (
+      <span className="text-muted">—</span>
+    );
+
+  // Door check-ins (one per event). The time is shown in the celebration's
+  // zone, not the viewer's, so server and browser render the same text.
+  const checkInInfo = (item: SerializedGuestItem) =>
+    item.attendance?.length ? (
+      <div className="flex flex-col gap-1 text-xs">
+        {item.attendance.map((a) => (
+          <span key={a.eventId} className="text-emerald-700">
+            {t("checkIn.entry", {
+              event: eventTitles[a.eventId] ?? "?",
+              time: format.dateTime(new Date(a.attendedAt), {
+                dateStyle: "short",
+                timeStyle: "short",
+                timeZone: "Europe/Athens",
+              }),
+              count: a.actualParticipants,
+            })}
+          </span>
+        ))}
       </div>
     ) : (
       <span className="text-muted">—</span>
@@ -245,6 +271,10 @@ export default function GuestsManager({
                   </div>
                 )}
                 <div className="col-span-2">
+                  <dt className="text-xs tracking-wide text-muted uppercase">{t("table.checkIn")}</dt>
+                  <dd>{checkInInfo(item)}</dd>
+                </div>
+                <div className="col-span-2">
                   <dt className="text-xs tracking-wide text-muted uppercase">{tInv("column")}</dt>
                   <dd className="text-xs">{inviteStatus(item)}</dd>
                 </div>
@@ -256,7 +286,7 @@ export default function GuestsManager({
         </ul>
 
         <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
-          <table className="data-table w-full min-w-[1100px] text-sm">
+          <table className="data-table w-full min-w-[1250px] text-sm">
             <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
               <tr>
                 <th className="px-4 py-3">{t("table.name")}</th>
@@ -265,6 +295,7 @@ export default function GuestsManager({
                 <th className="px-4 py-3">{t("table.confirmedAttendees")}</th>
                 <th className="px-4 py-3">{t("table.confirmationDate")}</th>
                 {hasSeatingEvents && <th className="px-4 py-3">{t("table.tables")}</th>}
+                <th className="px-4 py-3">{t("table.checkIn")}</th>
                 <th className="px-4 py-3">{tInv("column")}</th>
                 <th className="px-4 py-3 text-right">{tCommon("actions")}</th>
               </tr>
@@ -287,6 +318,7 @@ export default function GuestsManager({
                   <td className="px-4 py-3 text-muted">{item.confirmedAttendees}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{rsvpStatus(item)}</td>
                   {hasSeatingEvents && <td className="px-4 py-3">{tablesInfo(item)}</td>}
+                  <td className="px-4 py-3 whitespace-nowrap">{checkInInfo(item)}</td>
                   <td className="px-4 py-3 text-xs whitespace-nowrap">{inviteStatus(item)}</td>
                   <td className="px-4 py-3">{rowActions(item)}</td>
                 </tr>

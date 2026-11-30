@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import path from "node:path";
 import { getCelebrationByGuid } from "@/lib/celebrations";
-import { readLiveEventImage, MIME_BY_EXT } from "@/lib/uploads";
+import { readLiveEventImage, contentTypeFor } from "@/lib/uploads";
 import { isPublicLiveEvent } from "@/lib/publicLiveEvents";
 
 // Public counterpart to /api/celebrations/[id]/live-events/[itemId]/image —
@@ -23,7 +23,7 @@ export async function GET(
     const ext = path.extname(item.imageFilename).toLowerCase();
     return new NextResponse(new Uint8Array(data), {
       headers: {
-        "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+        "Content-Type": contentTypeFor(ext),
         "Cache-Control": "public, max-age=300",
         "X-Content-Type-Options": "nosniff",
       },

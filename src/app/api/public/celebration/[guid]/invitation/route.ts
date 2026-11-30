@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import path from "node:path";
 import { getCelebrationByGuid } from "@/lib/celebrations";
-import { readCelebrationImage, MIME_BY_EXT } from "@/lib/uploads";
+import { readCelebrationImage, contentTypeFor } from "@/lib/uploads";
 
 // Public, unauthenticated — see PUBLIC-API.md. Same reasoning as the public
 // hero-background route: makes `celebrationInfo.invitationUrl` in the
@@ -29,7 +29,7 @@ export async function GET(
     const ext = path.extname(celebration.invitationFilename);
     return new NextResponse(new Uint8Array(data), {
       headers: {
-        "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+        "Content-Type": contentTypeFor(ext),
         "Cache-Control": "public, max-age=300",
       },
     });

@@ -508,13 +508,15 @@
       "empty": "No guests yet.",
       "confirmed": "Confirmed",
       "denied": "Denied",
+      "checkIn": { "entry": "{event}: {time} · {count, plural, one {# person} other {# people}}" },
       "table": {
         "name": "Guest Name",
         "communication": "Communication",
         "expectedAttendees": "Expected Attendees",
         "confirmedAttendees": "Confirmed Attendees",
         "confirmationDate": "Confirmation Date",
-        "tables": "Tables"
+        "tables": "Tables",
+        "checkIn": "Check-in"
       },
       "form": {
         "name": "Guest Name",

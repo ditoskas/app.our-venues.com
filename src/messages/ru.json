@@ -508,13 +508,15 @@
       "empty": "Гостей пока нет.",
       "confirmed": "Подтверждено",
       "denied": "Отклонено",
+      "checkIn": { "entry": "{event}: {time} · {count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}" },
       "table": {
         "name": "Имя гостя",
         "communication": "Связь",
         "expectedAttendees": "Ожидаемые участники",
         "confirmedAttendees": "Подтверждённые участники",
         "confirmationDate": "Дата подтверждения",
-        "tables": "Столы"
+        "tables": "Столы",
+        "checkIn": "Отметка о приходе"
       },
       "form": {
         "name": "Имя гостя",

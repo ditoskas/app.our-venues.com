@@ -508,13 +508,15 @@
       "empty": "Δεν υπάρχουν ακόμα καλεσμένοι.",
       "confirmed": "Επιβεβαιώθηκε",
       "denied": "Απορρίφθηκε",
+      "checkIn": { "entry": "{event}: {time} · {count, plural, one {# άτομο} other {# άτομα}}" },
       "table": {
         "name": "Όνομα Καλεσμένου",
         "communication": "Επικοινωνία",
         "expectedAttendees": "Αναμενόμενοι Συμμετέχοντες",
         "confirmedAttendees": "Επιβεβαιωμένοι Συμμετέχοντες",
         "confirmationDate": "Ημερομηνία Επιβεβαίωσης",
-        "tables": "Τραπέζια"
+        "tables": "Τραπέζια",
+        "checkIn": "Άφιξη"
       },
       "form": {
         "name": "Όνομα Καλεσμένου",

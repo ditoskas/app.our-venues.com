@@ -26,6 +26,9 @@ export interface SerializedGuestItem {
   inviteCount?: number;
   inviteOpenedAt?: string;
   tableAssignments?: { eventId: string; tableId: string }[];
+  // Door check-ins, one per event (system-managed, display only — the
+  // check-in page writes them, see CLAUDE.md "Door check-in").
+  attendance?: { eventId: string; attendedAt: string; actualParticipants: number }[];
 }
 
 export default function GuestItemForm({
