@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCelebrationByGuid, getActiveLanguages, type LocalizedText } from "@/lib/celebrations";
 import { routing } from "@/i18n/routing";
+import { celebrationTheme } from "@/lib/theme";
 
 // Normalizes a LocalizedText (only-present-languages, see lib/celebrations.ts)
 // into an object with every supported locale as a key, missing ones as
@@ -63,7 +64,10 @@ export async function GET(
   return NextResponse.json({
     guid: celebration.guid,
     type: celebration.type,
-    // Christening palette (boy / girl); null for a Marriage or when unset.
+    // The site palette, generated from the celebration's base color
+    // (themeColor, or the type/gender default) — lib/theme.ts.
+    theme: celebrationTheme(celebration),
+    // Christening: "Boy" | "Girl"; null for a Marriage or when unset.
     childGender: celebration.type === "Christening" ? (celebration.childGender ?? null) : null,
     // Christening: the baby's name, shown instead of the parents' (null for a
     // Marriage or when unset).

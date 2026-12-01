@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { celebrationDisplayName, getCelebrationById, getCelebrationByGuid, type Celebration } from "@/lib/celebrations";
 import { findActiveCelebrationIdByHost } from "@/lib/subdomainReservations";
 import { domainForType, parseCelebrationHost } from "@/lib/siteDomains";
+import { celebrationTheme, themeCssVars } from "@/lib/theme";
 import {
   marketingUrl,
   SITE_GUID_HEADER,
@@ -154,6 +155,7 @@ function injectPreviewTags(html: string, celebration: Celebration, request: Next
       ? `${base}/hero-background`
       : null;
 
+  const theme = celebrationTheme(celebration);
   const attr = (v: string) =>
     v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const tags = [
@@ -164,6 +166,11 @@ function injectPreviewTags(html: string, celebration: Celebration, request: Next
     image ? `<meta property="og:image" content="${attr(image)}" />` : "",
     `<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}" />`,
     `<title>${attr(title)}</title>`,
+    // The celebration's palette before the SPA boots (no flash of the default
+    // colors) — the frontend sets the same variables again (lib/theme.ts).
+    // Generated "#rrggbb" values only, so safe inside <style>.
+    `<meta name="theme-color" content="${theme.bg}" />`,
+    `<style>:root{${themeCssVars(theme)}}</style>`,
   ]
     .filter(Boolean)
     .join("");

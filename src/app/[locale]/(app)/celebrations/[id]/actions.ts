@@ -90,6 +90,7 @@ import {
 } from "../spouses";
 import { LOCALES, localizedLabel } from "./localizedText";
 import { optimizeImageFile } from "@/lib/images";
+import { parseHexColor } from "@/lib/theme";
 import { listServices } from "@/lib/services";
 import type { AppLocale } from "@/i18n/routing";
 
@@ -212,6 +213,8 @@ export async function updateCelebrationInfoAction(
     childGender: before.type === "Christening" ? readChildGender(formData) : undefined,
     childName:
       before.type === "Christening" ? String(formData.get("childName") ?? "").trim().slice(0, 80) || undefined : undefined,
+    // Empty / invalid = use the type/gender default (lib/theme.ts).
+    themeColor: parseHexColor(formData.get("themeColor")),
   };
 
   // Both images are checked against the celebration's own cap and the
@@ -289,6 +292,7 @@ export async function updateCelebrationInfoAction(
       isConfirmationRequiredOnLiveEvents: isLiveEventConfirmationRequired(before),
       childGender: before.childGender,
       childName: before.childName,
+      themeColor: before.themeColor,
     }),
     dataTo: toLoggable(input),
   });

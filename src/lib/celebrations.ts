@@ -254,6 +254,9 @@ export interface Celebration {
   husband: Spouse;
   wife: Spouse;
   childGender?: ChildGender;
+  // Base color of the public site's palette ("#rrggbb", any type); unset =
+  // the type/gender default. lib/theme.ts builds the palette from it.
+  themeColor?: string;
   // Christening only: the baby's name, shown on the public site instead of
   // the parents' names (celebrationDisplayName()).
   childName?: string;
@@ -345,6 +348,7 @@ export interface CelebrationInput {
 export interface CelebrationInfoInput {
   title: string;
   childGender?: ChildGender; // only kept on a Christening
+  themeColor?: string; // "#rrggbb"; undefined = type/gender default
   childName?: string; // only kept on a Christening
   celebrationDate?: Date;
   headline?: LocalizedText;
@@ -452,7 +456,7 @@ export async function updateCelebrationInfo(
     isConfirmationRequiredOnLiveEvents: input.isConfirmationRequiredOnLiveEvents,
   };
   const unset: Partial<Record<
-    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation" | "childGender" | "childName" | "godparentInfo",
+    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation" | "childGender" | "childName" | "godparentInfo" | "themeColor",
     ""
   >> = {};
 
@@ -460,6 +464,8 @@ export async function updateCelebrationInfo(
   else unset.childGender = "";
   if (input.childName !== undefined) set.childName = input.childName;
   else unset.childName = "";
+  if (input.themeColor !== undefined) set.themeColor = input.themeColor;
+  else unset.themeColor = "";
 
   if (input.celebrationDate !== undefined) set.celebrationDate = input.celebrationDate;
   else unset.celebrationDate = "";
