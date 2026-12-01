@@ -64,6 +64,16 @@ Returns the public-facing content for one celebration.
 {
   "guid": "3fe69f43-ef7c-4aef-9ba1-0e68275e0d98",
   "type": "Marriage",
+  "theme": {
+    "base": "#7c7c5c",
+    "bg": "#fafaf8",
+    "text": "#44443c",
+    "accent": "#7c7c5c",
+    "border": "#eaeae3",
+    "muted": "#737368",
+    "soft": "#f3f3ef",
+    "dashed": "#dadacd"
+  },
   "childGender": null,
   "childName": null,
   "activeLanguages": ["el", "en", "ru"],
@@ -131,10 +141,16 @@ primary language and, in practice, the one most likely to be set.
 Everything else on this response (including `celebrationInfo.title`) is
 single-language, as entered in the admin.
 
+**`theme`** (top-level, always present): the site palette, every value
+`#rrggbb`. `base` is the celebration's picked "Site color" (admin Celebration
+Info tab) or, when none is picked, the default for its type/gender; the other
+keys are generated from it server-side (`lib/theme.ts`, CLAUDE.md "Site
+theme") and map 1:1 onto the frontend's `--color-natural-*` tokens.
+
 **`childGender`** (top-level): `"Boy"`, `"Girl"` or `null` — only ever set for
 a Christening (the admin's Celebration Info tab); always `null` for a
-Marriage. The frontend picks the site's palette from it (boy / girl / neutral
-christening; its CLAUDE.md "Theme").
+Marriage. Only affects which default `theme` a Christening gets when no site
+color is picked.
 
 **`childName`** (top-level): the baby's name for a Christening (the admin's
 Celebration Info tab), `null` for a Marriage or when unset. When set, the site

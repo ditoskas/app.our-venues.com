@@ -1739,10 +1739,37 @@ translatable `LocalizedText`, textarea, Christening only) is free text about
 the godparent(s), returned in `celebrationInfo` and shown in its own section
 on the invitation page and the archive. The gender is a select (`CelebrationInfoForm` gets `celebrationType`); the action only
 keeps it for a Christening and clears it otherwise. The public celebration
-route returns it top-level (`null` for a Marriage or unset), and the frontend
-picks the site palette from it: boy / girl / neutral christening (frontend
-CLAUDE.md "Theme"). The archive page (worker) uses the same palettes.
-Recovered from the 2026-08 snapshot.
+route returns it top-level (`null` for a Marriage or unset); it now only picks
+the *default* site color (see "Site theme" below). Recovered from the 2026-08
+snapshot.
+
+## Site theme
+
+Each celebration (any type) has one base color, `Celebration.themeColor`
+(`"#rrggbb"`, optional), picked in Celebration Info → "Site color"
+(`ThemeColorField.tsx`: native color picker + hex input + preset swatches +
+"Use default", with a live preview of the generated palette). Empty = the
+default for its type/gender: Marriage `#7c7c5c`, Christening boy `#5b9bd5` /
+girl `#e2799e` / neutral `#9b87c4` (the former fixed themes' accents; the
+gender select updates the default live). Validated with `parseHexColor()`
+in `updateCelebrationInfoAction` (invalid = default, `$unset`).
+
+`lib/theme.ts` `buildThemePalette(base)` derives the whole palette in HSL —
+same hue; near-white tints for `bg`/`soft`/`border`/`dashed`; the base itself
+as `accent`; dark desaturated `muted`/`text` — then a WCAG contrast guard
+darkens `accent` (≥ 3), `muted` (≥ 4.5) and `text` (≥ 9) against `bg`, so a
+pale/bright pick (yellow) stays readable. Used by:
+
+- the public celebration route → top-level `theme` (PUBLIC-API.md), which the
+  frontend applies as its `--color-natural-*` tokens;
+- `/api/site/entry` → injects `<style>:root{--color-natural-*}</style>` +
+  `<meta name="theme-color">` into the SPA's HTML (no flash of the default
+  colors before the SPA loads);
+- the admin preview.
+
+The worker's archive page has a line-for-line C# port
+(`worker.app-our-venues.com src/Worker/Archive/ThemePalette.cs`, with a test
+asserting identical output) — **change both together**.
 
 ## Archiving
 

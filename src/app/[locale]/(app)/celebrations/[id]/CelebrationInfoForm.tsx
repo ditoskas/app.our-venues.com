@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { updateCelebrationInfoAction } from "./actions";
 import LocalizedField from "./LocalizedField";
+import ThemeColorField from "./ThemeColorField";
+import { defaultThemeColor } from "@/lib/theme";
 import type { CelebrationType, ChildGender, LocalizedText } from "@/lib/celebrations";
 import type { AppLocale } from "@/i18n/routing";
 
@@ -11,6 +13,7 @@ export interface CelebrationInfoValues {
   title: string;
   childGender?: ChildGender;
   childName?: string;
+  themeColor?: string;
   celebrationDate?: string;
   headline?: LocalizedText;
   quote?: LocalizedText;
@@ -47,6 +50,9 @@ export default function CelebrationInfoForm({
   const [activeLanguages, setActiveLanguages] = useState<AppLocale[]>(
     initialValues.activeLanguages.length ? initialValues.activeLanguages : ["el"]
   );
+
+  // Live, so the theme color's default follows the gender select.
+  const [childGender, setChildGender] = useState<ChildGender | undefined>(initialValues.childGender);
 
   function toggleLanguage(lang: "en" | "ru", checked: boolean) {
     setActiveLanguages((prev) =>
@@ -86,7 +92,7 @@ export default function CelebrationInfoForm({
         </Field>
       </div>
 
-      {/* Christening only: the guest site's palette (CLAUDE.md "Christening themes"). */}
+      {/* Christening only: who the site is about (CLAUDE.md "Christening themes"). */}
       {celebrationType === "Christening" && (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label={tInfo("childName")} hint={tInfo("childNameHint")}>
@@ -99,7 +105,12 @@ export default function CelebrationInfoForm({
             />
           </Field>
           <Field label={tInfo("childGender")} hint={tInfo("childGenderHint")}>
-            <select name="childGender" defaultValue={initialValues.childGender ?? ""} className="input">
+            <select
+              name="childGender"
+              value={childGender ?? ""}
+              onChange={(e) => setChildGender((e.target.value || undefined) as ChildGender | undefined)}
+              className="input"
+            >
               <option value="">{tInfo("childGenderNone")}</option>
               <option value="Boy">{tInfo("childGenderBoy")}</option>
               <option value="Girl">{tInfo("childGenderGirl")}</option>
@@ -107,6 +118,12 @@ export default function CelebrationInfoForm({
           </Field>
         </div>
       )}
+
+      {/* The public site's palette, generated from one base color (CLAUDE.md "Site theme"). */}
+      <ThemeColorField
+        initialColor={initialValues.themeColor}
+        defaultColor={defaultThemeColor({ type: celebrationType, childGender })}
+      />
 
       <fieldset className="rounded-lg border border-border p-4">
         <legend className="px-1 text-xs font-medium tracking-wide text-accent-dark uppercase">
