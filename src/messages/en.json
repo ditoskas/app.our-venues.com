@@ -379,6 +379,15 @@
       "themeColorPreviewTitle": "Guest site",
       "themeColorPreviewButton": "Button",
       "themeColorPreviewMuted": "Secondary text",
+      "heroDateColor": "Date color",
+      "heroDateColorHint": "The heart icon and the date on the site's cover image.",
+      "heroInfoColor": "Info color",
+      "heroInfoColorHint": "All other text on the cover image (names, headline, quote).",
+      "heroColorUsingDefault": "Using the cover's usual color.",
+      "heroColorsPreview": "Cover preview",
+      "heroColorsPreviewDate": "Save the date • 12 September 2032",
+      "heroColorsPreviewNames": "Name & Name",
+      "heroColorsPreviewHeadline": "Headline",
       "isConfirmationRequiredOnLiveEvents": "Guest photos need approval before they appear",
       "showReservation": "Show Reservation",
       "isSitePublic": "Public site (no email or phone verification to open it)",
@@ -852,7 +861,8 @@
     "table": {
       "title": "Service",
       "appliesTo": "Applies to",
-      "price": "Price"
+      "price": "Price",
+      "notes": "Notes"
     },
     "appliesTo": {
       "Both": "Marriage & christening",
@@ -864,6 +874,8 @@
       "price": "Price (€)",
       "priceHint": "An amount in euros, e.g. 250 or 12,50",
       "appliesTo": "Applies to",
+      "notes": "Notes",
+      "notesPlaceholder": "Any notes about this service…",
       "createSubmit": "Add service",
       "saveSubmit": "Save changes",
       "saving": "Saving…"

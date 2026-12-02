@@ -379,6 +379,15 @@
       "themeColorPreviewTitle": "Ιστότοπος καλεσμένων",
       "themeColorPreviewButton": "Κουμπί",
       "themeColorPreviewMuted": "Δευτερεύον κείμενο",
+      "heroDateColor": "Χρώμα ημερομηνίας",
+      "heroDateColorHint": "Η καρδιά και η ημερομηνία πάνω στην εικόνα εξωφύλλου του ιστότοπου.",
+      "heroInfoColor": "Χρώμα πληροφοριών",
+      "heroInfoColorHint": "Όλο το υπόλοιπο κείμενο πάνω στην εικόνα εξωφύλλου (ονόματα, τίτλος, απόφθεγμα).",
+      "heroColorUsingDefault": "Χρησιμοποιείται το συνηθισμένο χρώμα του εξωφύλλου.",
+      "heroColorsPreview": "Προεπισκόπηση εξωφύλλου",
+      "heroColorsPreviewDate": "Κρατήστε την ημερομηνία • 12 Σεπτεμβρίου 2032",
+      "heroColorsPreviewNames": "Όνομα & Όνομα",
+      "heroColorsPreviewHeadline": "Τίτλος",
       "isConfirmationRequiredOnLiveEvents": "Οι φωτογραφίες των καλεσμένων χρειάζονται έγκριση πριν εμφανιστούν",
       "showReservation": "Εμφάνιση Κράτησης",
       "isSitePublic": "Δημόσιος ιστότοπος (χωρίς επιβεβαίωση email ή τηλεφώνου)",
@@ -852,7 +861,8 @@
     "table": {
       "title": "Υπηρεσία",
       "appliesTo": "Ισχύει για",
-      "price": "Τιμή"
+      "price": "Τιμή",
+      "notes": "Σημειώσεις"
     },
     "appliesTo": {
       "Both": "Γάμο & βάπτιση",
@@ -864,6 +874,8 @@
       "price": "Τιμή (€)",
       "priceHint": "Ποσό σε ευρώ, π.χ. 250 ή 12,50",
       "appliesTo": "Ισχύει για",
+      "notes": "Σημειώσεις",
+      "notesPlaceholder": "Σημειώσεις για αυτή την υπηρεσία…",
       "createSubmit": "Προσθήκη υπηρεσίας",
       "saveSubmit": "Αποθήκευση αλλαγών",
       "saving": "Αποθήκευση…"

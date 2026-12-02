@@ -14,6 +14,8 @@ export interface CelebrationInfoValues {
   childGender?: ChildGender;
   childName?: string;
   themeColor?: string;
+  heroDateColor?: string;
+  heroInfoColor?: string;
   celebrationDate?: string;
   headline?: LocalizedText;
   quote?: LocalizedText;
@@ -123,6 +125,10 @@ export default function CelebrationInfoForm({
       <ThemeColorField
         initialColor={initialValues.themeColor}
         defaultColor={defaultThemeColor({ type: celebrationType, childGender })}
+        celebrationType={celebrationType}
+        initialHeroDateColor={initialValues.heroDateColor}
+        initialHeroInfoColor={initialValues.heroInfoColor}
+        heroBackgroundUrl={heroBackgroundUrl}
       />
 
       <fieldset className="rounded-lg border border-border p-4">

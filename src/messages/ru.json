@@ -379,6 +379,15 @@
       "themeColorPreviewTitle": "Гостевой сайт",
       "themeColorPreviewButton": "Кнопка",
       "themeColorPreviewMuted": "Второстепенный текст",
+      "heroDateColor": "Цвет даты",
+      "heroDateColorHint": "Сердечко и дата на обложке сайта.",
+      "heroInfoColor": "Цвет информации",
+      "heroInfoColorHint": "Весь остальной текст на обложке (имена, заголовок, цитата).",
+      "heroColorUsingDefault": "Используется обычный цвет обложки.",
+      "heroColorsPreview": "Предпросмотр обложки",
+      "heroColorsPreviewDate": "Сохраните дату • 12 сентября 2032",
+      "heroColorsPreviewNames": "Имя & Имя",
+      "heroColorsPreviewHeadline": "Заголовок",
       "isConfirmationRequiredOnLiveEvents": "Фото гостей появляются только после одобрения",
       "showReservation": "Показывать бронирование",
       "isSitePublic": "Публичный сайт (без подтверждения email или телефона)",
@@ -852,7 +861,8 @@
     "table": {
       "title": "Услуга",
       "appliesTo": "Для",
-      "price": "Цена"
+      "price": "Цена",
+      "notes": "Заметки"
     },
     "appliesTo": {
       "Both": "Свадьбы и крестин",
@@ -864,6 +874,8 @@
       "price": "Цена (€)",
       "priceHint": "Сумма в евро, например 250 или 12,50",
       "appliesTo": "Для",
+      "notes": "Заметки",
+      "notesPlaceholder": "Заметки об этой услуге…",
       "createSubmit": "Добавить услугу",
       "saveSubmit": "Сохранить изменения",
       "saving": "Сохранение…"

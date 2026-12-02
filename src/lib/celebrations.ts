@@ -257,6 +257,11 @@ export interface Celebration {
   // Base color of the public site's palette ("#rrggbb", any type); unset =
   // the type/gender default. lib/theme.ts builds the palette from it.
   themeColor?: string;
+  // Public site cover (hero) text colors ("#rrggbb"); unset = the hero's
+  // usual colors. Date: the heart/sparkles icon + the date line. Info: every
+  // other text on the cover (names, headline, quote, scroll hint).
+  heroDateColor?: string;
+  heroInfoColor?: string;
   // Christening only: the baby's name, shown on the public site instead of
   // the parents' names (celebrationDisplayName()).
   childName?: string;
@@ -349,6 +354,8 @@ export interface CelebrationInfoInput {
   title: string;
   childGender?: ChildGender; // only kept on a Christening
   themeColor?: string; // "#rrggbb"; undefined = type/gender default
+  heroDateColor?: string; // "#rrggbb"; undefined = the hero's usual color
+  heroInfoColor?: string; // "#rrggbb"; undefined = the hero's usual color
   childName?: string; // only kept on a Christening
   celebrationDate?: Date;
   headline?: LocalizedText;
@@ -456,7 +463,7 @@ export async function updateCelebrationInfo(
     isConfirmationRequiredOnLiveEvents: input.isConfirmationRequiredOnLiveEvents,
   };
   const unset: Partial<Record<
-    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation" | "childGender" | "childName" | "godparentInfo" | "themeColor",
+    "celebrationDate" | "headline" | "quote" | "countdownParagraph" | "maxGuestsPerInvitation" | "childGender" | "childName" | "godparentInfo" | "themeColor" | "heroDateColor" | "heroInfoColor",
     ""
   >> = {};
 
@@ -466,6 +473,10 @@ export async function updateCelebrationInfo(
   else unset.childName = "";
   if (input.themeColor !== undefined) set.themeColor = input.themeColor;
   else unset.themeColor = "";
+  if (input.heroDateColor !== undefined) set.heroDateColor = input.heroDateColor;
+  else unset.heroDateColor = "";
+  if (input.heroInfoColor !== undefined) set.heroInfoColor = input.heroInfoColor;
+  else unset.heroInfoColor = "";
 
   if (input.celebrationDate !== undefined) set.celebrationDate = input.celebrationDate;
   else unset.celebrationDate = "";

@@ -1693,7 +1693,9 @@ charged. **Never visible to a Couple** (prices and margins).
 - **Services** (`lib/services.ts`, collection `Services`, index
   `{professionalId, title}`): `professionalId`, `title`, `price?` (EUR,
   the usual price), `appliesTo` (`"Both" | "Marriage" | "Christening"`,
-  client-safe in `lib/serviceAppliesTo.ts`), `createdAt`/`updatedAt`. Page
+  client-safe in `lib/serviceAppliesTo.ts`), `notes?` (free-text textarea,
+  ≤ 5000 chars, `$unset` when emptied; shown under the title in the table,
+  searchable), `createdAt`/`updatedAt`. Page
   `/services` (`app/[locale]/(app)/services/`, nav item for Professionals
   only — Root uses "Act as"): search + table/cards + FormDialog CRUD; actions
   take `professionalId` from the session and check ownership; logged under
@@ -1766,6 +1768,14 @@ pale/bright pick (yellow) stays readable. Used by:
   `<meta name="theme-color">` into the SPA's HTML (no flash of the default
   colors before the SPA loads);
 - the admin preview.
+
+**Cover colors**: `Celebration.heroDateColor` / `heroInfoColor` (`"#rrggbb"`,
+optional, `$unset` when cleared), two more pickers under "Site color"
+("Date color" / "Info color", with a mini cover preview). Only for the text
+on the public site's cover image (frontend `Hero.tsx`): date color = the
+heart/sparkles icon + the date line, info color = all other cover text. Unset
+= the hero's usual colors; the rest of the palette is unaffected. Returned in
+`celebrationInfo` (PUBLIC-API.md); the worker's archive hero uses them too.
 
 The worker's archive page has a line-for-line C# port
 (`worker.app-our-venues.com src/Worker/Archive/ThemePalette.cs`, with a test

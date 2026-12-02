@@ -16,6 +16,7 @@ export interface SerializedService {
   title: string;
   price?: number;
   appliesTo: ServiceAppliesTo;
+  notes?: string;
 }
 
 type DialogState = { mode: "create" } | { mode: "edit"; service: SerializedService } | null;
@@ -31,7 +32,7 @@ export default function ServicesManager({ services }: { services: SerializedServ
     const q = query.trim().toLocaleLowerCase();
     if (!q) return services;
     return services.filter((s) =>
-      `${s.title} ${t(`appliesTo.${s.appliesTo}`)}`.toLocaleLowerCase().includes(q)
+      `${s.title} ${t(`appliesTo.${s.appliesTo}`)} ${s.notes ?? ""}`.toLocaleLowerCase().includes(q)
     );
   }, [services, query, t]);
 
@@ -96,6 +97,12 @@ export default function ServicesManager({ services }: { services: SerializedServ
             fields={[
               { label: t("table.price"), render: priceText },
               { label: t("table.appliesTo"), render: (s) => t(`appliesTo.${s.appliesTo}`) },
+              {
+                label: t("table.notes"),
+                render: (s) => <span className="whitespace-pre-line">{s.notes}</span>,
+                wide: true,
+                hidden: (s) => !s.notes,
+              },
             ]}
             actions={rowActions}
           />
@@ -112,7 +119,14 @@ export default function ServicesManager({ services }: { services: SerializedServ
               <tbody className="divide-y divide-border">
                 {visible.map((s) => (
                   <tr key={s._id} className="odd:bg-surface even:bg-accent-soft/15">
-                    <td className="px-4 py-3 text-foreground">{s.title}</td>
+                    <td className="px-4 py-3 text-foreground">
+                      {s.title}
+                      {s.notes && (
+                        <p className="mt-1 line-clamp-2 max-w-md text-xs whitespace-pre-line text-muted" title={s.notes}>
+                          {s.notes}
+                        </p>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-muted">{t(`appliesTo.${s.appliesTo}`)}</td>
                     <td className="px-4 py-3 text-right whitespace-nowrap text-foreground tabular-nums">
                       {priceText(s)}

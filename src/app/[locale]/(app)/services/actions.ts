@@ -51,11 +51,13 @@ function readServiceForm(formData: FormData): { error: "titleRequired" | "priceI
     ? (raw as ServiceAppliesTo)
     : "Both";
 
-  return { title, appliesTo, ...(price !== undefined ? { price } : {}) };
+  const notes = String(formData.get("notes") ?? "").trim().slice(0, 5000);
+
+  return { title, appliesTo, ...(price !== undefined ? { price } : {}), ...(notes ? { notes } : {}) };
 }
 
 function toLoggable(s: Service) {
-  return { title: s.title, price: s.price, appliesTo: s.appliesTo };
+  return { title: s.title, price: s.price, appliesTo: s.appliesTo, notes: s.notes };
 }
 
 export async function createServiceAction(

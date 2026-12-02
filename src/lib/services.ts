@@ -19,6 +19,7 @@ export interface Service {
   title: string;
   price?: number; // EUR, the usual price; unset until the professional fills it
   appliesTo: ServiceAppliesTo;
+  notes?: string; // free-text, internal; unset when empty
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,6 +28,7 @@ export interface ServiceInput {
   title: string;
   price?: number;
   appliesTo: ServiceAppliesTo;
+  notes?: string;
 }
 
 // docs/professional-services.md — one title per line (lib/docLists.ts).
@@ -68,6 +70,7 @@ export async function createService(professionalId: string, input: ServiceInput)
     title: input.title,
     ...(input.price !== undefined ? { price: input.price } : {}),
     appliesTo: input.appliesTo,
+    ...(input.notes ? { notes: input.notes } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -76,7 +79,7 @@ export async function createService(professionalId: string, input: ServiceInput)
   return { ...doc, _id: result.insertedId } as Service;
 }
 
-// An empty price removes it ($unset) rather than storing null.
+// An empty price/notes removes it ($unset) rather than storing null.
 export async function updateService(id: string, input: ServiceInput): Promise<void> {
   const col = await servicesCollection();
   await col.updateOne(
@@ -87,8 +90,16 @@ export async function updateService(id: string, input: ServiceInput): Promise<vo
         appliesTo: input.appliesTo,
         updatedAt: new Date(),
         ...(input.price !== undefined ? { price: input.price } : {}),
+        ...(input.notes ? { notes: input.notes } : {}),
       },
-      ...(input.price === undefined ? { $unset: { price: "" } } : {}),
+      ...(input.price === undefined || !input.notes
+        ? {
+            $unset: {
+              ...(input.price === undefined ? { price: "" as const } : {}),
+              ...(!input.notes ? { notes: "" as const } : {}),
+            },
+          }
+        : {}),
     }
   );
 }
