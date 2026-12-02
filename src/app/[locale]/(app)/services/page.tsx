@@ -15,6 +15,7 @@ export default async function ServicesPage() {
     title: s.title,
     price: s.price,
     appliesTo: s.appliesTo,
+    notes: s.notes,
   }));
 
   return <ServicesManager services={serialized} />;

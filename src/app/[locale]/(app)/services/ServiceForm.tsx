@@ -54,6 +54,17 @@ export default function ServiceForm({
         </select>
       </Field>
 
+      <Field label={t("form.notes")}>
+        <textarea
+          name="notes"
+          rows={4}
+          maxLength={5000}
+          placeholder={t("form.notesPlaceholder")}
+          defaultValue={initialService?.notes}
+          className="input"
+        />
+      </Field>
+
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
 
       <div>

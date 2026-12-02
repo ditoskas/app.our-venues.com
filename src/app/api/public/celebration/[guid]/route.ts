@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCelebrationByGuid, getActiveLanguages, type LocalizedText } from "@/lib/celebrations";
 import { routing } from "@/i18n/routing";
-import { celebrationTheme } from "@/lib/theme";
+import { celebrationTheme, parseHexColor } from "@/lib/theme";
 
 // Normalizes a LocalizedText (only-present-languages, see lib/celebrations.ts)
 // into an object with every supported locale as a key, missing ones as
@@ -90,6 +90,11 @@ export async function GET(
       countdownParagraph: localized(celebration.countdownParagraph),
       // Christening only (all-null for a Marriage): about the godparent(s).
       godparentInfo: localized(celebration.type === "Christening" ? celebration.godparentInfo : undefined),
+      // Cover text colors ("#rrggbb"), null = the hero's usual colors.
+      // heroDateColor: the heart/sparkles icon + date; heroInfoColor: every
+      // other text on the cover.
+      heroDateColor: parseHexColor(celebration.heroDateColor) ?? null,
+      heroInfoColor: parseHexColor(celebration.heroInfoColor) ?? null,
       heroBackgroundUrl: celebration.heroBackgroundFilename
         ? `/api/public/celebration/${guid}/hero-background`
         : null,

@@ -83,6 +83,8 @@ Returns the public-facing content for one celebration.
     "headline": { "el": "...", "en": "...", "ru": null },
     "quote": { "el": "...", "en": "...", "ru": null },
     "countdownParagraph": { "el": "...", "en": "...", "ru": null },
+    "heroDateColor": null,
+    "heroInfoColor": "#ffffff",
     "heroBackgroundUrl": "/api/public/celebration/{guid}/hero-background",
     "invitationUrl": "/api/public/celebration/{guid}/invitation",
     "maxGuestsPerInvitation": 5,
@@ -146,6 +148,12 @@ single-language, as entered in the admin.
 Info tab) or, when none is picked, the default for its type/gender; the other
 keys are generated from it server-side (`lib/theme.ts`, CLAUDE.md "Site
 theme") and map 1:1 onto the frontend's `--color-natural-*` tokens.
+
+**`celebrationInfo.heroDateColor` / `heroInfoColor`**: the cover (hero)
+text colors picked in the admin's Celebration Info tab, `#rrggbb` or `null`
+(= the hero's usual colors). `heroDateColor` is for the heart/sparkles icon
+and the date line; `heroInfoColor` for every other text on the cover image
+(names, headline, quote, scroll hint). Independent of `theme`.
 
 **`childGender`** (top-level): `"Boy"`, `"Girl"` or `null` — only ever set for
 a Christening (the admin's Celebration Info tab); always `null` for a

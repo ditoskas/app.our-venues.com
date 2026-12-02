@@ -215,6 +215,8 @@ export async function updateCelebrationInfoAction(
       before.type === "Christening" ? String(formData.get("childName") ?? "").trim().slice(0, 80) || undefined : undefined,
     // Empty / invalid = use the type/gender default (lib/theme.ts).
     themeColor: parseHexColor(formData.get("themeColor")),
+    heroDateColor: parseHexColor(formData.get("heroDateColor")),
+    heroInfoColor: parseHexColor(formData.get("heroInfoColor")),
   };
 
   // Both images are checked against the celebration's own cap and the
@@ -293,6 +295,8 @@ export async function updateCelebrationInfoAction(
       childGender: before.childGender,
       childName: before.childName,
       themeColor: before.themeColor,
+      heroDateColor: before.heroDateColor,
+      heroInfoColor: before.heroInfoColor,
     }),
     dataTo: toLoggable(input),
   });
