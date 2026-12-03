@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Plus, Pencil, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { Plus, Pencil, ArrowUp, ArrowDown, ArrowUpDown, Bell } from "lucide-react";
 import FormDialog from "@/components/FormDialog";
 import MobileCards from "@/components/MobileCards";
 import CoupleCostForm, { type SerializedCoupleCost } from "./CoupleCostForm";
@@ -54,7 +54,7 @@ function useIsClient(): boolean {
 }
 
 // The Couple cost analysis tab: the couple's own expenses (title,
-// description, notes, cost, due date), full CRUD in a dialog, sortable columns and
+// description, cost, due date, reminder emails), full CRUD in a dialog, sortable columns and
 // a total. Independent of the professional's Cost analysis tab.
 export default function CoupleCostsManager({
   celebrationId,
@@ -82,6 +82,16 @@ export default function CoupleCostsManager({
 
   const dueDate = (item: SerializedCoupleCost) =>
     item.dueDate ? ymdToDMY(item.dueDate) : <span className="text-muted">—</span>;
+  const remindBell = (item: SerializedCoupleCost) =>
+    item.remind && item.dueDate ? (
+      <span
+        title={t("table.remindOn")}
+        aria-label={t("table.remindOn")}
+        className="ml-1.5 inline-flex align-middle text-accent-dark"
+      >
+        <Bell size={12} aria-hidden="true" />
+      </span>
+    ) : null;
   const createdAt = (item: SerializedCoupleCost) => (isClient ? localDMY(item.createdAt) : "");
   const itemActions = (item: SerializedCoupleCost) => (
     <div className="flex items-center justify-end gap-4">
@@ -123,7 +133,10 @@ export default function CoupleCostsManager({
             getKey={(item) => item.id}
             title={(item) => (
               <span className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0">{item.title}</span>
+                <span className="min-w-0">
+                  {item.title}
+                  {remindBell(item)}
+                </span>
                 <span className="shrink-0 tabular-nums">{euro(item.cost)}</span>
               </span>
             )}
@@ -134,24 +147,17 @@ export default function CoupleCostsManager({
                 wide: true,
                 hidden: (item) => !item.description,
               },
-              {
-                label: t("table.notes"),
-                render: (item) => <span className="whitespace-pre-line">{item.notes}</span>,
-                wide: true,
-                hidden: (item) => !item.notes,
-              },
               { label: t("table.dueDate"), render: dueDate },
               { label: t("table.createdAt"), render: createdAt },
             ]}
             actions={itemActions}
           />
           <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
-            <table className="w-full min-w-[860px] text-sm">
+            <table className="w-full min-w-[720px] text-sm">
               <thead className="bg-accent-soft/40 text-left text-xs tracking-wide text-muted uppercase">
                 <tr>
                   <SortHeader label={t("table.title")} sortKey="title" sort={sort} onSort={toggleSort} />
                   <th className="px-4 py-3">{t("table.description")}</th>
-                  <th className="px-4 py-3">{t("table.notes")}</th>
                   <SortHeader label={t("table.dueDate")} sortKey="dueDate" sort={sort} onSort={toggleSort} />
                   <SortHeader
                     label={t("table.createdAt")}
@@ -172,12 +178,12 @@ export default function CoupleCostsManager({
               <tbody className="divide-y divide-border">
                 {sorted.map((item) => (
                   <tr key={item.id} className="odd:bg-surface even:bg-accent-soft/15">
-                    <td className="px-4 py-3 text-foreground">{item.title}</td>
+                    <td className="px-4 py-3 text-foreground">
+                      {item.title}
+                      {remindBell(item)}
+                    </td>
                     <td className="max-w-xs truncate px-4 py-3 text-muted" title={item.description}>
                       {item.description}
-                    </td>
-                    <td className="max-w-xs truncate px-4 py-3 text-muted" title={item.notes}>
-                      {item.notes}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-muted">{dueDate(item)}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-muted">{createdAt(item)}</td>

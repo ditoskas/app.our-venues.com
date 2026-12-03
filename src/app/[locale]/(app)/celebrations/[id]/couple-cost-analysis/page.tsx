@@ -23,11 +23,11 @@ export default async function CoupleCostAnalysisTabPage({
     id: c._id.toString(),
     title: c.title,
     description: c.description,
-    notes: c.notes,
     cost: c.cost,
     // "YYYY-MM-DD" — stored as UTC midnight, see readCoupleCostForm().
     dueDate: c.dueDate ? c.dueDate.toISOString().slice(0, 10) : undefined,
     createdAt: c.createdAt.toISOString(),
+    remind: c.remind ?? false,
   }));
 
   return <CoupleCostsManager celebrationId={id} items={items} />;

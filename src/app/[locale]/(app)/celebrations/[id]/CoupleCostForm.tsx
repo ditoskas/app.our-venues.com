@@ -8,10 +8,10 @@ export interface SerializedCoupleCost {
   id: string;
   title: string;
   description?: string;
-  notes?: string;
   cost: number; // EUR
   dueDate?: string; // "YYYY-MM-DD"
   createdAt: string; // full ISO timestamp
+  remind: boolean;
 }
 
 // 150.5 → "150,50", 300 → "300" (the Greek decimal comma).
@@ -73,15 +73,18 @@ export default function CoupleCostForm({
         <input type="date" name="dueDate" defaultValue={initialItem?.dueDate} className="input" />
       </Field>
 
-      <Field label={t("notes")}>
-        <textarea
-          name="notes"
-          rows={3}
-          maxLength={5000}
-          defaultValue={initialItem?.notes}
-          className="input"
-        />
-      </Field>
+      <div className="flex flex-col gap-1">
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input
+            type="checkbox"
+            name="remind"
+            defaultChecked={!!initialItem?.remind}
+            className="h-4 w-4 rounded border-border accent-accent-dark"
+          />
+          {t("remind")}
+        </label>
+        <p className="pl-6 text-xs text-muted">{t("remindNote")}</p>
+      </div>
 
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
 

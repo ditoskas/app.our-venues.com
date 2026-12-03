@@ -821,18 +821,19 @@
       "table": {
         "title": "Title",
         "description": "Description",
-        "notes": "Notes",
         "cost": "Cost",
         "dueDate": "Due date",
-        "createdAt": "Created"
+        "createdAt": "Created",
+        "remindOn": "Reminder emails on"
       },
       "form": {
         "title": "Title",
         "description": "Description",
-        "notes": "Notes",
         "cost": "Cost (€)",
         "costHint": "An amount in euros, e.g. 250 or 12,50",
         "dueDate": "Due date",
+        "remind": "Send reminder emails",
+        "remindNote": "You're emailed the day before and on the due date, at 09:00 Greek time (needs a due date).",
         "createSubmit": "Add cost",
         "saveSubmit": "Save changes",
         "saving": "Saving…"
@@ -841,7 +842,8 @@
         "titleRequired": "Title is required.",
         "costRequired": "Cost is required.",
         "costInvalid": "Enter a valid cost, e.g. 250 or 12,50.",
-        "dueDateInvalid": "Enter a valid due date."
+        "dueDateInvalid": "Enter a valid due date.",
+        "remindNeedsDueDate": "Reminder emails need a due date."
       }
     }
   },

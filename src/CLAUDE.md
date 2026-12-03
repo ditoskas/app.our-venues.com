@@ -1739,12 +1739,20 @@ own tab, own actions, not picked from Services, not in the dashboard/income.
 - **Data** (`lib/coupleCosts.ts`, collection `CoupleCosts`, index
   `{celebrationId, createdAt}` created by `ensureCoupleCostIndexes()` in
   `runSeeders()`): `celebrationId`, `title` (required, ≤ 200), `description?`
-  (≤ 5000), `notes?` (free text, ≤ 5000), `cost` (EUR, required, rounded to cents, "12,50"/"12.50"),
+  (≤ 5000), `cost` (EUR, required, rounded to cents, "12,50"/"12.50"),
   `dueDate?` (calendar date from `<input type="date">`, stored as UTC
   midnight), `createdAt`/`updatedAt`. Optional fields are `$unset` when
   emptied. Every lookup/update/delete is scoped by `celebrationId` too.
   Deleting a celebration deletes its couple costs
   (`deleteCoupleCostsForCelebration()` in `deleteCelebrationAction`).
+- **Reminders**: a "Send reminder emails" checkbox (`remind`, needs a due
+  date — refused otherwise). The **worker's** `TodoRemindersJob` (the same
+  every-minute job as the todo reminders) emails the couple **the day before**
+  (from 09:00 Greek time) and **on the due date** (from 09:00 until the day
+  ends), in the shared email template, with a link to this tab. It records
+  `remindersSent.{day,today}` so each goes out once; `readCoupleCostForm()`
+  keeps those only while the due date is unchanged and reminders stay on. A
+  bell icon marks such costs in the list.
 - **Tab** `celebrations/[id]/couple-cost-analysis/` (last tab), **Couple and
   Root only**: hidden for a Professional in `CelebrationTabsNav` (via
   `layout.tsx`) and the page `notFound()`s — the mirror image of the

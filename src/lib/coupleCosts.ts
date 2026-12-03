@@ -16,11 +16,17 @@ export interface CoupleCost {
   celebrationId: string;
   title: string;
   description?: string; // unset when empty
-  notes?: string; // free-text notes, unset when empty
   cost: number; // EUR, rounded to cents
   // A calendar date, stored as UTC midnight (the app's no-zone-shift
   // convention for plain date fields); unset when empty.
   dueDate?: Date;
+  // "Send reminder emails": the worker's TodoRemindersJob emails the couple
+  // the day before and on the due date (09:00 Greek time). Needs a dueDate.
+  remind?: boolean;
+  // Written by the worker when each reminder went out (so it's sent once);
+  // cleared by the app when the due date changes or reminders are turned
+  // back on.
+  remindersSent?: { day?: Date; today?: Date };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,9 +34,10 @@ export interface CoupleCost {
 export interface CoupleCostInput {
   title: string;
   description?: string;
-  notes?: string;
   cost: number;
   dueDate?: Date;
+  remind: boolean;
+  remindersSent?: { day?: Date; today?: Date };
 }
 
 async function coupleCostsCollection(): Promise<Collection<CoupleCost>> {
@@ -62,9 +69,9 @@ export async function createCoupleCost(celebrationId: string, input: CoupleCostI
     celebrationId,
     title: input.title,
     ...(input.description ? { description: input.description } : {}),
-    ...(input.notes ? { notes: input.notes } : {}),
     cost: input.cost,
     ...(input.dueDate ? { dueDate: input.dueDate } : {}),
+    ...(input.remind ? { remind: true } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -73,13 +80,14 @@ export async function createCoupleCost(celebrationId: string, input: CoupleCostI
   return { ...doc, _id: result.insertedId } as CoupleCost;
 }
 
-// An empty description/notes/due date removes it ($unset) rather than storing null.
+// An empty description/due date (and reminders off / nothing sent yet) removes it ($unset) rather than storing null.
 export async function updateCoupleCost(celebrationId: string, id: string, input: CoupleCostInput): Promise<void> {
   const col = await coupleCostsCollection();
   const unset = {
     ...(!input.description ? { description: "" as const } : {}),
-    ...(!input.notes ? { notes: "" as const } : {}),
     ...(!input.dueDate ? { dueDate: "" as const } : {}),
+    ...(!input.remind ? { remind: "" as const } : {}),
+    ...(!input.remindersSent ? { remindersSent: "" as const } : {}),
   };
   await col.updateOne(
     { _id: new ObjectId(id), celebrationId },
@@ -89,8 +97,9 @@ export async function updateCoupleCost(celebrationId: string, id: string, input:
         cost: input.cost,
         updatedAt: new Date(),
         ...(input.description ? { description: input.description } : {}),
-        ...(input.notes ? { notes: input.notes } : {}),
         ...(input.dueDate ? { dueDate: input.dueDate } : {}),
+        ...(input.remind ? { remind: true } : {}),
+        ...(input.remindersSent ? { remindersSent: input.remindersSent } : {}),
       },
       ...(Object.keys(unset).length ? { $unset: unset } : {}),
     }

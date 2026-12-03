@@ -97,6 +97,7 @@ import {
   deleteCoupleCost,
   getCoupleCost,
   updateCoupleCost,
+  type CoupleCost,
   type CoupleCostInput,
 } from "@/lib/coupleCosts";
 import type { AppLocale } from "@/i18n/routing";
@@ -1567,9 +1568,13 @@ async function assertCoupleCostAccess(
 // Title and cost required; "12,50" and "12.50" both work, rounded to cents.
 // The due date comes from <input type="date"> ("YYYY-MM-DD") and is stored as
 // UTC midnight. Errors are keys under celebrations.coupleCostAnalysis.errors.
+// Reminders (worker: TodoRemindersJob) need a due date. What was already sent
+// is kept only while the due date stays the same and reminders stay on — a
+// new date or turning them back on sends them again.
 function readCoupleCostForm(
-  formData: FormData
-): { error: "titleRequired" | "costRequired" | "costInvalid" | "dueDateInvalid" } | CoupleCostInput {
+  formData: FormData,
+  existing?: CoupleCost
+): { error: "titleRequired" | "costRequired" | "costInvalid" | "dueDateInvalid" | "remindNeedsDueDate" } | CoupleCostInput {
   const title = String(formData.get("title") ?? "").trim().slice(0, 200);
   if (!title) return { error: "titleRequired" };
 
@@ -1588,14 +1593,19 @@ function readCoupleCostForm(
   }
 
   const description = String(formData.get("description") ?? "").trim().slice(0, 5000) || undefined;
-  const notes = String(formData.get("notes") ?? "").trim().slice(0, 5000) || undefined;
+
+  const remind = formData.get("remind") === "on";
+  if (remind && !dueDate) return { error: "remindNeedsDueDate" };
+  const sameDate = (existing?.dueDate?.getTime() ?? null) === (dueDate?.getTime() ?? null);
+  const remindersSent = remind && existing?.remind && sameDate ? existing.remindersSent : undefined;
 
   return {
     title,
     cost,
+    remind,
     ...(description ? { description } : {}),
-    ...(notes ? { notes } : {}),
     ...(dueDate ? { dueDate } : {}),
+    ...(remindersSent ? { remindersSent } : {}),
   };
 }
 
@@ -1650,7 +1660,7 @@ export async function updateCoupleCostAction(
   const existing = await getCoupleCost(celebrationId, costId);
   if (!existing) return { error: t("notFound") };
 
-  const parsed = readCoupleCostForm(formData);
+  const parsed = readCoupleCostForm(formData, existing);
   if ("error" in parsed) return { error: tCost(parsed.error) };
 
   await updateCoupleCost(celebrationId, costId, parsed);
