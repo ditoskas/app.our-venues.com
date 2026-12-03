@@ -342,7 +342,8 @@
       "guests": "Guests",
       "todos": "Todo",
       "domain": "Domain",
-      "costAnalysis": "Cost analysis"
+      "costAnalysis": "Cost analysis",
+      "coupleCostAnalysis": "Couple cost analysis"
     },
     "info": {
       "celebrationDate": "Celebration Date",
@@ -802,6 +803,45 @@
         "invalid": "The cost analysis could not be read. Reload the page and try again.",
         "priceInvalid": "Enter a valid price for \"{service}\", e.g. 250 or 12,50.",
         "priceRequired": "Enter the agreed price for \"{service}\" (it has no list price)."
+      }
+    },
+    "coupleCostAnalysis": {
+      "intro": "Keep track of your own celebration expenses. Separate from the professional's cost analysis — only you see these.",
+      "add": "Add cost",
+      "newTitle": "New cost",
+      "editTitle": "Edit cost",
+      "empty": "No costs yet.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete?",
+      "confirmAction": "Confirm",
+      "cancel": "Cancel",
+      "count": "{count, plural, one {# cost} other {# costs}}",
+      "total": "Total",
+      "table": {
+        "title": "Title",
+        "description": "Description",
+        "notes": "Notes",
+        "cost": "Cost",
+        "dueDate": "Due date",
+        "createdAt": "Created"
+      },
+      "form": {
+        "title": "Title",
+        "description": "Description",
+        "notes": "Notes",
+        "cost": "Cost (€)",
+        "costHint": "An amount in euros, e.g. 250 or 12,50",
+        "dueDate": "Due date",
+        "createSubmit": "Add cost",
+        "saveSubmit": "Save changes",
+        "saving": "Saving…"
+      },
+      "errors": {
+        "titleRequired": "Title is required.",
+        "costRequired": "Cost is required.",
+        "costInvalid": "Enter a valid cost, e.g. 250 or 12,50.",
+        "dueDateInvalid": "Enter a valid due date."
       }
     }
   },

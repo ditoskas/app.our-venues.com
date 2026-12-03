@@ -15,20 +15,28 @@ const TABS = [
   { key: "domain", segment: "domain" },
   // Root / the owning Professional only (prices and margins) — see layout.tsx.
   { key: "costAnalysis", segment: "cost-analysis" },
+  // The Couple's own costs (separate collection) — Couple / Root only.
+  { key: "coupleCostAnalysis", segment: "couple-cost-analysis" },
 ] as const;
 
 // Tab bar from md up; on phones a dropdown (MobileSectionSelect) instead.
 export default function CelebrationTabsNav({
   celebrationId,
   showCostAnalysis,
+  showCoupleCostAnalysis,
 }: {
   celebrationId: string;
   showCostAnalysis: boolean;
+  showCoupleCostAnalysis: boolean;
 }) {
   const pathname = usePathname();
   const t = useTranslations("celebrations.tabs");
   const base = `/celebrations/${celebrationId}`;
-  const tabs = TABS.filter((tab) => tab.key !== "costAnalysis" || showCostAnalysis).map((tab) => ({
+  const tabs = TABS.filter(
+    (tab) =>
+      (tab.key !== "costAnalysis" || showCostAnalysis) &&
+      (tab.key !== "coupleCostAnalysis" || showCoupleCostAnalysis)
+  ).map((tab) => ({
     key: tab.key,
     href: tab.segment ? `${base}/${tab.segment}` : base,
   }));

@@ -37,7 +37,11 @@ export default async function CelebrationLayout({
         <ArchiveBanner celebrationId={id} info={archiveInfo(celebration)} />
       )}
 
-      <CelebrationTabsNav celebrationId={id} showCostAnalysis={user.role !== "Couple"} />
+      <CelebrationTabsNav
+        celebrationId={id}
+        showCostAnalysis={user.role !== "Couple"}
+        showCoupleCostAnalysis={user.role !== "Professional"}
+      />
 
       {/* Archived = read-only: a disabled fieldset disables every input and
           button of every tab at once (the actions refuse changes anyway). */}
