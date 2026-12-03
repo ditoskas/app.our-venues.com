@@ -92,6 +92,13 @@ import { LOCALES, localizedLabel } from "./localizedText";
 import { optimizeImageFile } from "@/lib/images";
 import { parseHexColor } from "@/lib/theme";
 import { listServices } from "@/lib/services";
+import {
+  createCoupleCost,
+  deleteCoupleCost,
+  getCoupleCost,
+  updateCoupleCost,
+  type CoupleCostInput,
+} from "@/lib/coupleCosts";
 import type { AppLocale } from "@/i18n/routing";
 
 export interface CelebrationInfoFormState {
@@ -1532,4 +1539,153 @@ export async function saveCostAnalysisAction(
   revalidatePath(`/celebrations/${celebrationId}/cost-analysis`);
   revalidatePath("/");
   return { saved: true };
+}
+
+// ---------------------------------------------------------------------------
+// Couple cost analysis (lib/coupleCosts.ts, own collection) — the couple's
+// own expenses. Kept apart from the professional's cost analysis above: only
+// the Couple (and Root) may use it, a Professional is refused.
+
+export interface CoupleCostFormState {
+  error?: string;
+  done?: boolean;
+}
+
+// Couple + Root only, on top of assertTabAccess() (ownership + archive lock).
+async function assertCoupleCostAccess(
+  celebration: Celebration
+): Promise<{ error: string } | { user: User }> {
+  const access = await assertTabAccess(celebration);
+  if ("error" in access) return access;
+  if (access.user.role === "Professional") {
+    const t = await getTranslations("celebrations.errors");
+    return { error: t("forbidden") };
+  }
+  return access;
+}
+
+// Title and cost required; "12,50" and "12.50" both work, rounded to cents.
+// The due date comes from <input type="date"> ("YYYY-MM-DD") and is stored as
+// UTC midnight. Errors are keys under celebrations.coupleCostAnalysis.errors.
+function readCoupleCostForm(
+  formData: FormData
+): { error: "titleRequired" | "costRequired" | "costInvalid" | "dueDateInvalid" } | CoupleCostInput {
+  const title = String(formData.get("title") ?? "").trim().slice(0, 200);
+  if (!title) return { error: "titleRequired" };
+
+  const rawCost = String(formData.get("cost") ?? "").trim().replace(",", ".");
+  if (!rawCost) return { error: "costRequired" };
+  const value = Number(rawCost);
+  if (!Number.isFinite(value) || value < 0 || value > 10_000_000) return { error: "costInvalid" };
+  const cost = Math.round(value * 100) / 100;
+
+  const rawDue = String(formData.get("dueDate") ?? "").trim();
+  let dueDate: Date | undefined;
+  if (rawDue) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDue)) return { error: "dueDateInvalid" };
+    dueDate = new Date(`${rawDue}T00:00:00Z`);
+    if (Number.isNaN(dueDate.getTime())) return { error: "dueDateInvalid" };
+  }
+
+  const description = String(formData.get("description") ?? "").trim().slice(0, 5000) || undefined;
+  const notes = String(formData.get("notes") ?? "").trim().slice(0, 5000) || undefined;
+
+  return {
+    title,
+    cost,
+    ...(description ? { description } : {}),
+    ...(notes ? { notes } : {}),
+    ...(dueDate ? { dueDate } : {}),
+  };
+}
+
+function revalidateCoupleCosts(celebrationId: string): void {
+  revalidatePath(`/celebrations/${celebrationId}/couple-cost-analysis`);
+}
+
+export async function createCoupleCostAction(
+  celebrationId: string,
+  _prevState: CoupleCostFormState,
+  formData: FormData
+): Promise<CoupleCostFormState> {
+  const t = await getTranslations("celebrations.errors");
+  const tCost = await getTranslations("celebrations.coupleCostAnalysis.errors");
+
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration) return { error: t("notFound") };
+  const access = await assertCoupleCostAccess(celebration);
+  if ("error" in access) return { error: access.error };
+
+  const parsed = readCoupleCostForm(formData);
+  if ("error" in parsed) return { error: tCost(parsed.error) };
+
+  const created = await createCoupleCost(celebrationId, parsed);
+
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: "success",
+    category: "Celebrations",
+    message: `Added couple cost "${created.title}" (${created.cost.toFixed(2)} EUR) to "${celebration.title}"`,
+    dataTo: created,
+  });
+
+  revalidateCoupleCosts(celebrationId);
+  return { done: true };
+}
+
+export async function updateCoupleCostAction(
+  celebrationId: string,
+  costId: string,
+  _prevState: CoupleCostFormState,
+  formData: FormData
+): Promise<CoupleCostFormState> {
+  const t = await getTranslations("celebrations.errors");
+  const tCost = await getTranslations("celebrations.coupleCostAnalysis.errors");
+
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration) return { error: t("notFound") };
+  const access = await assertCoupleCostAccess(celebration);
+  if ("error" in access) return { error: access.error };
+
+  const existing = await getCoupleCost(celebrationId, costId);
+  if (!existing) return { error: t("notFound") };
+
+  const parsed = readCoupleCostForm(formData);
+  if ("error" in parsed) return { error: tCost(parsed.error) };
+
+  await updateCoupleCost(celebrationId, costId, parsed);
+
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: "info",
+    category: "Celebrations",
+    message: `Updated couple cost "${parsed.title}" on "${celebration.title}"`,
+    dataFrom: existing,
+    dataTo: { _id: costId, ...parsed },
+  });
+
+  revalidateCoupleCosts(celebrationId);
+  return { done: true };
+}
+
+export async function deleteCoupleCostAction(celebrationId: string, costId: string): Promise<void> {
+  const celebration = await getCelebrationById(celebrationId);
+  if (!celebration) return;
+  const access = await assertCoupleCostAccess(celebration);
+  if ("error" in access) return;
+
+  const existing = await getCoupleCost(celebrationId, costId);
+  if (!existing) return;
+
+  await deleteCoupleCost(celebrationId, costId);
+
+  await logAction({
+    userId: (await getCurrentUserId()) ?? "system",
+    type: "warning",
+    category: "Celebrations",
+    message: `Deleted couple cost "${existing.title}" from "${celebration.title}"`,
+    dataFrom: existing,
+  });
+
+  revalidateCoupleCosts(celebrationId);
 }

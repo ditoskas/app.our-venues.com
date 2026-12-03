@@ -1,5 +1,6 @@
 "use server";
 
+import { deleteCoupleCostsForCelebration } from "@/lib/coupleCosts";
 import { canAccessCelebration } from "@/lib/celebrationAccess";
 import { deleteCelebrationSubdomain, followCelebrationChange } from "@/lib/subdomainReservations";
 import { revalidatePath } from "next/cache";
@@ -265,6 +266,7 @@ export async function deleteCelebrationAction(id: string): Promise<void> {
   await deleteCelebrationUploads(celebration.professionalId, id);
   await deleteCelebrationArchive(id);
   await deleteCelebrationSubdomain(id);
+  await deleteCoupleCostsForCelebration(id);
 
   await logAction({
     userId: (await getCurrentUserId()) ?? "system",

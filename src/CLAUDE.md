@@ -369,6 +369,7 @@ page/action re-checks on its own.
 | Dashboard (charts) | all | own celebrations | ✗ |
 | Services (`/services`) | via "Act as" | own (CRUD) | ✗ |
 | Celebration "Cost analysis" tab | ✓ | own | ✗ (hidden + 404) |
+| Celebration "Couple cost analysis" tab | ✓ | ✗ (hidden + 404) | own (CRUD) |
 
 - Navbar items and dashboard cards per role come from
   `lib/roleAccess.ts` (`NAV_KEYS_BY_ROLE`, `DASHBOARD_SECTIONS_BY_ROLE`,
@@ -486,7 +487,8 @@ than hardcoding hex values.
   `LogActions` (see "Action logging"), `SubdomainReservations` (see
   `docs/CELEBRATION-SUBDOMAINS.md`), `GuestAccessCodes` (one-time guest
   sign-in codes, hashed, TTL-expired, emailed — see PUBLIC-API.md →
-  access/confirm and "Email" below). No ODM — plain typed driver calls
+  access/confirm and "Email" below), `CoupleCosts` (see "Couple cost
+  analysis"). No ODM — plain typed driver calls
   in `src/lib/*.ts`.
 - Pages that read live DB data (e.g. `settings/users`,
   `settings/log-actions`) export `export const dynamic = "force-dynamic";`
@@ -1727,6 +1729,36 @@ charged. **Never visible to a Couple** (prices and margins).
   table". A Professional sees services under their current title; Root sees
   saved titles across professionals. The income chart uses the same agreed
   prices, summed per celebration (`celebrationIncome()`).
+
+## Couple cost analysis
+
+The couple's **own** expenses per celebration — a separate thing from the
+professional's cost analysis above, and never mixed with it: own collection,
+own tab, own actions, not picked from Services, not in the dashboard/income.
+
+- **Data** (`lib/coupleCosts.ts`, collection `CoupleCosts`, index
+  `{celebrationId, createdAt}` created by `ensureCoupleCostIndexes()` in
+  `runSeeders()`): `celebrationId`, `title` (required, ≤ 200), `description?`
+  (≤ 5000), `notes?` (free text, ≤ 5000), `cost` (EUR, required, rounded to cents, "12,50"/"12.50"),
+  `dueDate?` (calendar date from `<input type="date">`, stored as UTC
+  midnight), `createdAt`/`updatedAt`. Optional fields are `$unset` when
+  emptied. Every lookup/update/delete is scoped by `celebrationId` too.
+  Deleting a celebration deletes its couple costs
+  (`deleteCoupleCostsForCelebration()` in `deleteCelebrationAction`).
+- **Tab** `celebrations/[id]/couple-cost-analysis/` (last tab), **Couple and
+  Root only**: hidden for a Professional in `CelebrationTabsNav` (via
+  `layout.tsx`) and the page `notFound()`s — the mirror image of the
+  professional's Cost analysis tab, which a Couple can't see.
+  `CoupleCostsManager.tsx` (sortable table from `md`, `MobileCards` on
+  phones, default sort due date ascending, a **Total** box = sum of all
+  costs), `CoupleCostForm.tsx` in a `FormDialog`, `DeleteCoupleCostButton.tsx`
+  (two-step confirm). "Created" is shown in the browser's zone after
+  hydration.
+- **Actions** (`[id]/actions.ts`): `create/update/deleteCoupleCostAction`,
+  via `assertCoupleCostAccess()` = `assertTabAccess()` (ownership + archive
+  lock) + refuses a Professional. Like Todo, create/update return
+  `{ done: true }` (the dialog closes) and revalidate the tab. Logged under
+  category `"Celebrations"`.
 
 ## Christening themes
 

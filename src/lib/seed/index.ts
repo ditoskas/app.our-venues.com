@@ -19,6 +19,7 @@
 import { ensureUserIndexes } from "../users";
 import { ensureCelebrationIndexes } from "../celebrations";
 import { ensureServiceIndexes } from "../services";
+import { ensureCoupleCostIndexes } from "../coupleCosts";
 import { ensureSubdomainReservationIndexes } from "../subdomainReservations";
 import { ensureGuestAccessIndexes } from "../guestAccess";
 import { PROFESSIONAL_SEED } from "./data/professional";
@@ -39,6 +40,7 @@ export async function runSeeders(): Promise<void> {
   await ensureUserIndexes();
   await ensureCelebrationIndexes();
   await ensureServiceIndexes();
+  await ensureCoupleCostIndexes();
   await ensureSubdomainReservationIndexes();
   await ensureGuestAccessIndexes();
 
